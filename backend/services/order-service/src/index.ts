@@ -1,33 +1,64 @@
 import type { Express } from 'express';
 import {
   type IsolatedMysqlDatabase,
+  type JwtAuthConfig,
   createMicroserviceApp,
   isDirectExecution,
   loadMonorepoEnv,
-  readPortEnv,
+  readJwtAuthConfig,
   startHttpServer,
 } from '@cleanhome/shared';
+import { OrderUpstreamClients } from './clients.js';
+import { type OrderServiceConfig, readOrderServiceConfig } from './config.js';
 import { createOrderDatabase } from './database.js';
+import { OrderRepository } from './repository.js';
+import { createOrderRouter } from './routes.js';
+import { OrderService } from './service.js';
+
+export { ORDER_OWNED_TABLES, createOrderDatabase } from './database.js';
+export { readOrderServiceConfig } from './config.js';
+export { OrderRepository } from './repository.js';
+export { OrderService } from './service.js';
 
 loadMonorepoEnv();
 
-export function createOrderServiceApp(database: IsolatedMysqlDatabase): Express {
+export interface CreateOrderAppOptions {
+  jwtConfig?: JwtAuthConfig;
+  config?: Partial<OrderServiceConfig>;
+}
+
+export function createOrderServiceApp(
+  database: IsolatedMysqlDatabase,
+  options: CreateOrderAppOptions = {},
+): Express {
+  const jwtConfig = options.jwtConfig ?? readJwtAuthConfig();
+  const config: OrderServiceConfig = {
+    ...readOrderServiceConfig(),
+    ...options.config,
+  };
+  const repository = new OrderRepository(database);
+  const clients = new OrderUpstreamClients(config);
+  const service = new OrderService(repository, clients);
+
   return createMicroserviceApp({
     service: 'order-service',
     responsibility:
       'Orchestrates two distinct business aggregates: Service Orders (cleaning bookings) and Product Orders (online cleaning product purchases). Exclusively owns cleanhome_order schema.',
     database,
+    registerRoutes(app) {
+      app.use('/api/v1/orders', createOrderRouter(service, jwtConfig));
+    },
   });
 }
 
 if (isDirectExecution(import.meta.url)) {
-  const port = readPortEnv('ORDER_SERVICE_PORT', 4005);
+  const config = readOrderServiceConfig();
   const database = createOrderDatabase();
-  const app = createOrderServiceApp(database);
+  const app = createOrderServiceApp(database, { config });
 
   startHttpServer(app, {
     service: 'order-service',
-    port,
+    port: config.port,
     onShutdown: () => database.close(),
   });
 }

@@ -60,14 +60,26 @@ function ensureLocalEnvFile() {
     }
   }
 
-  const internalTokenRegex = /^INTERNAL_SERVICE_TOKEN=(.*)$/m;
-  const existingToken = internalTokenRegex.exec(envContent)?.[1]?.trim() ?? '';
-  if (!existingToken || existingToken.startsWith('replace_with_')) {
-    const token = crypto.randomBytes(32).toString('hex');
-    if (internalTokenRegex.test(envContent)) {
-      envContent = envContent.replace(internalTokenRegex, `INTERNAL_SERVICE_TOKEN=${token}`);
-    } else {
-      envContent += `\nINTERNAL_SERVICE_TOKEN=${token}`;
+  for (const secretKey of ['INTERNAL_SERVICE_TOKEN', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']) {
+    const keyRegex = new RegExp(`^${secretKey}=(.*)$`, 'm');
+    const existingVal = keyRegex.exec(envContent)?.[1]?.trim() ?? '';
+    if (!existingVal || existingVal.startsWith('replace_with_')) {
+      const secret = crypto.randomBytes(32).toString('hex');
+      if (keyRegex.test(envContent)) {
+        envContent = envContent.replace(keyRegex, `${secretKey}=${secret}`);
+      } else {
+        envContent += `\n${secretKey}=${secret}`;
+      }
+    }
+  }
+
+  for (const [defaultKey, defaultVal] of [
+    ['BCRYPT_SALT_ROUNDS', '10'],
+    ['PASSWORD_RESET_EXPIRES_MINUTES', '15'],
+  ]) {
+    const keyRegex = new RegExp(`^${defaultKey}=(.*)$`, 'm');
+    if (!keyRegex.test(envContent)) {
+      envContent += `\n${defaultKey}=${defaultVal}`;
     }
   }
 
@@ -140,11 +152,13 @@ async function runProvision() {
   if (rootPassword && !rootPassword.startsWith('replace_with_')) {
     const host = (parsedEnv.DB_HOST || '127.0.0.1').trim();
     const port = Number(parsedEnv.DB_PORT || 3306);
+    const isLoopback = ['127.0.0.1', 'localhost', '::1'].includes(host.toLowerCase());
     const conn = await mysql.createConnection({
       host,
       port,
       user: 'root',
       password: rootPassword,
+      allowPublicKeyRetrieval: isLoopback,
     });
     try {
       for (const sql of statements) {

@@ -415,6 +415,128 @@ export class InventoryFoundationRepository {
     });
   }
 
+  /**
+   * Commits a RESERVED reservation: decreases on_hand and reserved atomically (outbound),
+   * marks it CONSUMED. Idempotent: re-committing a CONSUMED reservation returns the same state.
+   */
+  public async consumeReservation(reservationCode: string): Promise<ReservationResult> {
+    return this.db.withTransaction(async (conn) => {
+      const [resRows] = await conn.execute<ReservationRow[]>(
+        `SELECT id, reservation_code, inventory_item_id, product_order_code, quantity, status, expires_at
+         FROM stock_reservations
+         WHERE reservation_code = ?
+         FOR UPDATE`,
+        [reservationCode],
+      );
+      if (resRows.length === 0) {
+        throw new AppHttpError(
+          404,
+          'RESERVATION_NOT_FOUND',
+          `Reservation "${reservationCode}" not found.`,
+        );
+      }
+      const resRow = resRows[0];
+
+      const [itemRows] = await conn.execute<InventoryItemRow[]>(
+        `SELECT id, warehouse_id, sku, on_hand_qty, reserved_qty, available_qty, version
+         FROM inventory_items
+         WHERE id = ?
+         FOR UPDATE`,
+        [resRow.inventory_item_id],
+      );
+      const item = itemRows[0];
+
+      if (resRow.status === 'CONSUMED') {
+        return {
+          reservationCode,
+          status: resRow.status,
+          quantity: Number(resRow.quantity),
+          expiresAt: new Date(resRow.expires_at),
+          stock: this.mapStockRow(item),
+        };
+      }
+      if (resRow.status !== 'RESERVED') {
+        throw new AppHttpError(
+          409,
+          'INVALID_RESERVATION_STATE',
+          `Cannot commit reservation in "${resRow.status}" status.`,
+        );
+      }
+
+      const qty = Number(resRow.quantity);
+      const beforeOnHand = Number(item.on_hand_qty);
+      const beforeReserved = Number(item.reserved_qty);
+      const afterOnHand = beforeOnHand - qty;
+      const afterReserved = beforeReserved - qty;
+      if (afterOnHand < 0 || afterReserved < 0) {
+        throw new AppHttpError(409, 'INVENTORY_INCONSISTENT', 'Reservation exceeds stock.');
+      }
+
+      await conn.execute(
+        'UPDATE inventory_items SET on_hand_qty = ?, reserved_qty = ?, version = version + 1 WHERE id = ?',
+        [afterOnHand, afterReserved, item.id],
+      );
+      await conn.execute(
+        `UPDATE stock_reservations SET status = 'CONSUMED', consumed_at = UTC_TIMESTAMP(3) WHERE id = ?`,
+        [resRow.id],
+      );
+
+      const [txHeader] = await conn.execute<ResultSetHeader>(
+        `INSERT INTO inventory_transactions (
+           transaction_code, idempotency_key, warehouse_id, transaction_type,
+           reference_type, reference_id, note
+         )
+         VALUES (?, ?, ?, 'CONSUME_RESERVATION', 'PRODUCT_ORDER', ?, 'Reservation committed (stock-out)')`,
+        [
+          `ITX-CMT-${randomUUID().slice(0, 12).toUpperCase()}`,
+          `tx-cmt-${reservationCode}`,
+          item.warehouse_id,
+          resRow.product_order_code,
+        ],
+      );
+      await conn.execute(
+        `INSERT INTO stock_movements (
+           inventory_transaction_id, inventory_item_id, movement_type,
+           quantity, on_hand_before, on_hand_after, reserved_before, reserved_after
+         )
+         VALUES (?, ?, 'CONSUME_RESERVATION', ?, ?, ?, ?, ?)`,
+        [txHeader.insertId, item.id, qty, beforeOnHand, afterOnHand, beforeReserved, afterReserved],
+      );
+
+      const [updatedRows] = await conn.execute<InventoryItemRow[]>(
+        'SELECT id, warehouse_id, sku, on_hand_qty, reserved_qty, available_qty, version FROM inventory_items WHERE id = ?',
+        [item.id],
+      );
+      return {
+        reservationCode,
+        status: 'CONSUMED',
+        quantity: qty,
+        expiresAt: new Date(resRow.expires_at),
+        stock: this.mapStockRow(updatedRows[0]),
+      };
+    });
+  }
+
+  /** Auto-releases every RESERVED reservation whose expires_at has passed (status -> EXPIRED). */
+  public async releaseExpiredReservations(): Promise<number> {
+    const expired = await this.db.queryRows<RowDataPacket[]>(
+      `SELECT reservation_code FROM stock_reservations
+       WHERE status = 'RESERVED' AND expires_at < ?
+       ORDER BY id ASC LIMIT 100`,
+      [new Date()],
+    );
+    let released = 0;
+    for (const row of expired) {
+      try {
+        await this.releaseReservation(String(row.reservation_code), 'Reservation expired', true);
+        released += 1;
+      } catch {
+        // Another request may have committed/released it concurrently; safe to skip.
+      }
+    }
+    return released;
+  }
+
   public async releaseReservation(
     reservationCode: string,
     reason: string,

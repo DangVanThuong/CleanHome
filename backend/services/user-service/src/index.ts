@@ -1,22 +1,45 @@
 import type { Express } from 'express';
 import {
   type IsolatedMysqlDatabase,
+  type JwtAuthConfig,
   createMicroserviceApp,
   isDirectExecution,
   loadMonorepoEnv,
+  readJwtAuthConfig,
   readPortEnv,
   startHttpServer,
 } from '@cleanhome/shared';
 import { createUserDatabase } from './database.js';
+import { UserRepository } from './repository.js';
+import { createUserRouter } from './routes.js';
+import { UserService } from './service.js';
+
+export { USER_OWNED_TABLES, createUserDatabase } from './database.js';
+export { UserRepository } from './repository.js';
+export { UserService } from './service.js';
 
 loadMonorepoEnv();
 
-export function createUserServiceApp(database: IsolatedMysqlDatabase): Express {
+export interface CreateUserAppOptions {
+  jwtConfig?: JwtAuthConfig;
+}
+
+export function createUserServiceApp(
+  database: IsolatedMysqlDatabase,
+  options: CreateUserAppOptions = {},
+): Express {
+  const jwtConfig = options.jwtConfig ?? readJwtAuthConfig();
+  const repository = new UserRepository(database);
+  const service = new UserService(repository);
+
   return createMicroserviceApp({
     service: 'user-service',
     responsibility:
       'Customer profiles, service & delivery addresses, and customer directory management. Exclusively owns cleanhome_user schema.',
     database,
+    registerRoutes(app) {
+      app.use('/api/v1/users', createUserRouter(service, jwtConfig));
+    },
   });
 }
 

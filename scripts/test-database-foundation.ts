@@ -188,7 +188,7 @@ test('1. Database Schemas, Tables, PKs, Intra-Schema FKs, Indexes, Uniques & Mig
     }
   }
 
-  assert.equal(totalDomainTables, 46, 'Expected 46 domain tables across 8 isolated schemas');
+  assert.equal(totalDomainTables, 51, 'Expected 51 domain tables across 8 isolated schemas');
 });
 
 test('2. Security Invariants: Hashed Passwords in Auth & Zero Password Columns in User Service', async () => {
@@ -202,11 +202,17 @@ test('2. Security Invariants: Hashed Passwords in Auth & Zero Password Columns i
     );
     assert.ok(creds.length >= 3, 'Expected seeded credentials in cleanhome_auth');
     for (const cred of creds) {
-      assert.equal(cred.password_algo, 'scrypt');
-      assert.ok(
-        String(cred.password_hash).startsWith('scrypt$'),
-        `Credential for ${cred.email} is not hashed with scrypt`,
-      );
+      const algo = String(cred.password_algo);
+      const hash = String(cred.password_hash);
+      assert.ok(['bcrypt', 'scrypt'].includes(algo), `Unexpected password_algo "${algo}"`);
+      if (algo === 'bcrypt') {
+        assert.ok(hash.startsWith('$2'), `Credential for ${cred.email} is not hashed with bcrypt`);
+      } else {
+        assert.ok(
+          hash.startsWith('scrypt$'),
+          `Credential for ${cred.email} is not hashed with scrypt`,
+        );
+      }
     }
 
     const userCols = await userDb.queryRows<RowDataPacket[]>(

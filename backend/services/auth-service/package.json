@@ -12,6 +12,8 @@
   "dependencies": {
     "@cleanhome/contracts": "*",
     "@cleanhome/shared": "*",
-    "express": "^5.0.1"
+    "bcrypt": "^6.0.0",
+    "express": "^5.0.1",
+    "jsonwebtoken": "^9.0.3"
   }
 }

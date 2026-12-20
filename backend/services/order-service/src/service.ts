@@ -1,0 +1,391 @@
+import type {
+  AuthenticatedPrincipal,
+  PaginationMeta,
+  ProductOrderDto,
+  ProductOrderStatus,
+  ServiceOrderDto,
+  ServiceOrderStatus,
+} from '@cleanhome/contracts';
+import { AppHttpError } from '@cleanhome/shared';
+import type { OrderUpstreamClients } from './clients.js';
+import type { OrderRepository } from './repository.js';
+import type {
+  CreateProductOrderInput,
+  CreateServiceOrderInput,
+  ListOrdersQuery,
+} from './validation.js';
+
+export class OrderService {
+  private readonly repository: OrderRepository;
+  private readonly clients: OrderUpstreamClients;
+
+  constructor(repository: OrderRepository, clients: OrderUpstreamClients) {
+    this.repository = repository;
+    this.clients = clients;
+  }
+
+  public async createServiceOrder(
+    principal: AuthenticatedPrincipal,
+    authorizationHeader: string,
+    idempotencyKey: string,
+    input: CreateServiceOrderInput,
+  ): Promise<{ order: ServiceOrderDto; created: boolean }> {
+    const existing = await this.repository.findServiceOrderByIdempotencyKey(
+      principal.userId,
+      idempotencyKey,
+    );
+    if (existing) {
+      return { order: existing, created: false };
+    }
+
+    const [address, catalogService] = await Promise.all([
+      this.clients.verifyCustomerAddress(authorizationHeader, input.addressId),
+      this.clients.fetchCatalogService(input.serviceId),
+    ]);
+
+    if (catalogService.status !== 'ACTIVE') {
+      throw new AppHttpError(400, 'SERVICE_INACTIVE', 'Selected cleaning service is not active.');
+    }
+
+    const minQty = Number(catalogService.minQuantity);
+    const maxQty = catalogService.maxQuantity === null ? null : Number(catalogService.maxQuantity);
+    if (input.quantity < minQty || (maxQty !== null && input.quantity > maxQty)) {
+      throw new AppHttpError(
+        400,
+        'VALIDATION_ERROR',
+        `quantity must be between ${minQty} and ${maxQty ?? 'unlimited'}.`,
+      );
+    }
+
+    let baseUnitPrice = Number(catalogService.basePrice);
+    let baseDuration = catalogService.baseDurationMinutes;
+    let selectedPackageName: string | null = null;
+    let selectedOptionId: number | null = null;
+
+    if (input.packageId !== null) {
+      const pkg = (catalogService.packages ?? []).find((p) => p.id === input.packageId);
+      if (!pkg || !pkg.isActive) {
+        throw new AppHttpError(
+          400,
+          'INVALID_SERVICE_PACKAGE',
+          'Selected service package is not available.',
+        );
+      }
+      baseUnitPrice = Number(pkg.price);
+      baseDuration = pkg.durationMinutes;
+      selectedPackageName = pkg.name;
+      selectedOptionId = pkg.id;
+    }
+
+    const primaryLineTotal = Number((baseUnitPrice * input.quantity).toFixed(2));
+    const primaryDuration = Math.max(1, Math.round(baseDuration * input.quantity));
+
+    const items = [
+      {
+        serviceId: catalogService.id,
+        serviceOptionId: selectedOptionId,
+        serviceCodeSnapshot: catalogService.code,
+        serviceNameSnapshot: catalogService.name,
+        optionNameSnapshot: selectedPackageName,
+        unitLabelSnapshot: catalogService.unitLabel,
+        quantity: input.quantity.toFixed(2),
+        unitPrice: baseUnitPrice.toFixed(2),
+        lineTotal: primaryLineTotal.toFixed(2),
+        durationMinutesSnapshot: primaryDuration,
+      },
+    ];
+
+    let totalDurationMinutes = primaryDuration;
+    let subtotal = primaryLineTotal;
+
+    for (const optionId of input.optionIds) {
+      const opt = (catalogService.options ?? []).find((o) => o.id === optionId);
+      if (!opt || !opt.isActive) {
+        throw new AppHttpError(
+          400,
+          'INVALID_SERVICE_OPTION',
+          `Selected option #${optionId} is not available.`,
+        );
+      }
+      const optPrice = Number(opt.price);
+      const optDuration = Math.max(1, opt.durationMinutes);
+      items.push({
+        serviceId: catalogService.id,
+        serviceOptionId: opt.id,
+        serviceCodeSnapshot: catalogService.code,
+        serviceNameSnapshot: catalogService.name,
+        optionNameSnapshot: opt.name,
+        unitLabelSnapshot: 'tùy chọn',
+        quantity: '1.00',
+        unitPrice: optPrice.toFixed(2),
+        lineTotal: optPrice.toFixed(2),
+        durationMinutesSnapshot: optDuration,
+      });
+      subtotal = Number((subtotal + optPrice).toFixed(2));
+      totalDurationMinutes += opt.durationMinutes;
+    }
+
+    const scheduledEndAt = new Date(
+      input.scheduledStartAt.getTime() + totalDurationMinutes * 60_000,
+    );
+
+    return this.repository.createServiceOrder({
+      customerId: principal.userId,
+      idempotencyKey,
+      scheduledStartAt: input.scheduledStartAt,
+      scheduledEndAt,
+      estimatedDurationMinutes: totalDurationMinutes,
+      requiredStaffCount: catalogService.requiredStaffCount,
+      subtotalAmount: subtotal.toFixed(2),
+      discountAmount: '0.00',
+      totalAmount: subtotal.toFixed(2),
+      currency: catalogService.currency,
+      paymentMethod: input.paymentMethod,
+      customerNote: input.customerNote,
+      items,
+      address: {
+        sourceAddressId: address.id,
+        contactName: address.recipientName,
+        contactPhone: address.phone,
+        provinceName: address.province,
+        districtName: address.district,
+        wardName: address.ward,
+        streetAddress: address.streetAddress,
+        fullAddress: address.fullAddress,
+      },
+    });
+  }
+
+  public listMyServiceOrders(
+    principal: AuthenticatedPrincipal,
+    query: ListOrdersQuery<ServiceOrderStatus>,
+  ): Promise<{ items: ServiceOrderDto[]; meta: PaginationMeta }> {
+    return this.repository.listServiceOrders(query, { customerId: principal.userId });
+  }
+
+  public getMyServiceOrder(
+    principal: AuthenticatedPrincipal,
+    orderId: number,
+  ): Promise<ServiceOrderDto> {
+    return this.repository.getServiceOrderById(orderId, principal.userId);
+  }
+
+  public cancelMyServiceOrder(
+    principal: AuthenticatedPrincipal,
+    orderId: number,
+    reason: string | null,
+  ): Promise<ServiceOrderDto> {
+    return this.repository.cancelServiceOrder(orderId, principal.userId, reason);
+  }
+
+  public listAllServiceOrdersForAdmin(
+    query: ListOrdersQuery<ServiceOrderStatus>,
+  ): Promise<{ items: ServiceOrderDto[]; meta: PaginationMeta }> {
+    return this.repository.listServiceOrders(query);
+  }
+
+  public updateServiceOrderStatusByAdmin(
+    principal: AuthenticatedPrincipal,
+    orderId: number,
+    status: ServiceOrderStatus,
+    reason: string | null,
+  ): Promise<ServiceOrderDto> {
+    return this.repository.updateServiceOrderStatusByAdmin(
+      orderId,
+      status,
+      principal.userId,
+      reason,
+    );
+  }
+
+  public listAssignedServiceOrdersForStaff(
+    principal: AuthenticatedPrincipal,
+    query: ListOrdersQuery<ServiceOrderStatus>,
+  ): Promise<{ items: ServiceOrderDto[]; meta: PaginationMeta }> {
+    return this.repository.listServiceOrders(query, { staffId: principal.userId });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Product Orders
+  // ---------------------------------------------------------------------------
+
+  public async createProductOrder(
+    principal: AuthenticatedPrincipal,
+    authorizationHeader: string,
+    idempotencyKey: string,
+    input: CreateProductOrderInput,
+  ): Promise<{ order: ProductOrderDto; created: boolean }> {
+    const existing = await this.repository.findProductOrderByIdempotencyKey(
+      principal.userId,
+      idempotencyKey,
+    );
+    if (existing) {
+      return { order: existing, created: false };
+    }
+
+    const address = await this.clients.verifyCustomerAddress(authorizationHeader, input.addressId);
+
+    const uniqueProductIds = [...new Set(input.items.map((i) => i.productId))];
+    const products = await Promise.all(
+      uniqueProductIds.map((pid) => this.clients.fetchProduct(pid)),
+    );
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    const itemMap = new Map<
+      string,
+      {
+        productId: number;
+        variantId: number | null;
+        skuSnapshot: string;
+        productNameSnapshot: string;
+        variantNameSnapshot: string | null;
+        unitLabelSnapshot: string;
+        quantity: number;
+        unitPrice: number;
+      }
+    >();
+
+    let currency = 'VND';
+
+    for (const reqItem of input.items) {
+      const product = productMap.get(reqItem.productId)!;
+      if (product.status !== 'ACTIVE') {
+        throw new AppHttpError(
+          400,
+          'PRODUCT_INACTIVE',
+          `Product "${product.name}" is no longer active.`,
+        );
+      }
+      currency = product.currency;
+
+      let variantId: number | null = null;
+      let skuSnapshot = product.sku;
+      let variantNameSnapshot: string | null = null;
+      let unitPrice = Number(product.basePrice);
+
+      if (reqItem.variantId !== null) {
+        const variant = (product.variants ?? []).find((v) => v.id === reqItem.variantId);
+        if (!variant || variant.status !== 'ACTIVE') {
+          throw new AppHttpError(
+            400,
+            'INVALID_PRODUCT_VARIANT',
+            `Selected variant #${reqItem.variantId} is not available.`,
+          );
+        }
+        variantId = variant.id;
+        skuSnapshot = variant.sku;
+        variantNameSnapshot = variant.variantName;
+        unitPrice = Number(variant.price);
+      } else if ((product.variants ?? []).length > 0) {
+        const defaultVariant =
+          product.variants!.find((v) => v.isDefault && v.status === 'ACTIVE') ??
+          product.variants!.find((v) => v.status === 'ACTIVE');
+        if (defaultVariant) {
+          variantId = defaultVariant.id;
+          skuSnapshot = defaultVariant.sku;
+          variantNameSnapshot = defaultVariant.variantName;
+          unitPrice = Number(defaultVariant.price);
+        }
+      }
+
+      const existingItem = itemMap.get(skuSnapshot);
+      if (existingItem) {
+        existingItem.quantity += reqItem.quantity;
+      } else {
+        itemMap.set(skuSnapshot, {
+          productId: product.id,
+          variantId,
+          skuSnapshot,
+          productNameSnapshot: product.name,
+          variantNameSnapshot,
+          unitLabelSnapshot: product.unitLabel,
+          quantity: reqItem.quantity,
+          unitPrice,
+        });
+      }
+    }
+
+    let subtotal = 0;
+    const orderItems = [...itemMap.values()].map((item) => {
+      const lineTotal = Number((item.unitPrice * item.quantity).toFixed(2));
+      subtotal = Number((subtotal + lineTotal).toFixed(2));
+      return {
+        productId: item.productId,
+        variantId: item.variantId,
+        skuSnapshot: item.skuSnapshot,
+        productNameSnapshot: item.productNameSnapshot,
+        variantNameSnapshot: item.variantNameSnapshot,
+        unitLabelSnapshot: item.unitLabelSnapshot,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice.toFixed(2),
+        lineTotal: lineTotal.toFixed(2),
+      };
+    });
+
+    return this.repository.createProductOrder({
+      customerId: principal.userId,
+      idempotencyKey,
+      subtotalAmount: subtotal.toFixed(2),
+      shippingFee: '0.00',
+      discountAmount: '0.00',
+      totalAmount: subtotal.toFixed(2),
+      currency,
+      paymentMethod: input.paymentMethod,
+      customerNote: input.customerNote,
+      items: orderItems,
+      address: {
+        sourceAddressId: address.id,
+        recipientName: address.recipientName,
+        recipientPhone: address.phone,
+        provinceName: address.province,
+        districtName: address.district,
+        wardName: address.ward,
+        streetAddress: address.streetAddress,
+        fullAddress: address.fullAddress,
+        deliveryNote: address.note,
+      },
+    });
+  }
+
+  public listMyProductOrders(
+    principal: AuthenticatedPrincipal,
+    query: ListOrdersQuery<ProductOrderStatus>,
+  ): Promise<{ items: ProductOrderDto[]; meta: PaginationMeta }> {
+    return this.repository.listProductOrders(query, principal.userId);
+  }
+
+  public getMyProductOrder(
+    principal: AuthenticatedPrincipal,
+    orderId: number,
+  ): Promise<ProductOrderDto> {
+    return this.repository.getProductOrderById(orderId, principal.userId);
+  }
+
+  public cancelMyProductOrder(
+    principal: AuthenticatedPrincipal,
+    orderId: number,
+    reason: string | null,
+  ): Promise<ProductOrderDto> {
+    return this.repository.cancelProductOrder(orderId, principal.userId, reason);
+  }
+
+  public listAllProductOrdersForAdmin(
+    query: ListOrdersQuery<ProductOrderStatus>,
+  ): Promise<{ items: ProductOrderDto[]; meta: PaginationMeta }> {
+    return this.repository.listProductOrders(query);
+  }
+
+  public updateProductOrderStatusByAdmin(
+    principal: AuthenticatedPrincipal,
+    orderId: number,
+    status: ProductOrderStatus,
+    reason: string | null,
+  ): Promise<ProductOrderDto> {
+    return this.repository.updateProductOrderStatusByAdmin(
+      orderId,
+      status,
+      principal.userId,
+      reason,
+    );
+  }
+}

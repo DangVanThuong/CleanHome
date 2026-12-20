@@ -6,6 +6,7 @@ export const PRODUCT_OWNED_TABLES = [
   'product_variants',
   'product_attributes',
   'product_images',
+  'product_price_history',
   'carts',
   'cart_items',
 ] as const;

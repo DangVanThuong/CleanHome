@@ -1,0 +1,31 @@
+name: cleanhome-2-infra
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: cleanhome2-mysql8
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-cleanhome_local_root_dev_only}
+      MYSQL_USER: ${MYSQL_APP_USER:-cleanhome_dev}
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:-cleanhome_local_app_dev_only}
+      TZ: Asia/Ho_Chi_Minh
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+07:00
+    ports:
+      - '${MYSQL_EXPOSE_PORT:-3306}:3306'
+    volumes:
+      - cleanhome2_mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+volumes:
+  cleanhome2_mysql_data:
+    name: cleanhome2_mysql_data

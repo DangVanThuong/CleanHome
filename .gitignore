@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Build & framework outputs
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & secrets (NEVER commit real credentials or keys)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs & runtime
+logs/
+*.log
+npm-debug.log*
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Database local volumes / dumps
+*.sql.gz
+*.dump
+infrastructure/docker/mysql-data/
+
+# Editor & OS
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db

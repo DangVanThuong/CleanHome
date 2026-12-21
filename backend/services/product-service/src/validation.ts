@@ -919,8 +919,11 @@ export function validateCreateVariantInput(body: unknown): CreateVariantInput {
   const obj = assertPlainObject(body);
   rejectUnexpectedFields(obj, CREATE_VARIANT_FIELDS);
 
-  const sku = validateSku(obj.sku, 'sku');
   const variantName = validateRequiredText(obj.variantName, 'variantName', 1, 150);
+  const sku =
+    'sku' in obj && obj.sku !== undefined && obj.sku !== ''
+      ? validateSku(obj.sku, 'sku')
+      : generateCode('VAR', variantName);
   const price = validateDecimalNonNegative(obj.price, 'price');
 
   let compareAtPrice: string | null = null;

@@ -20,20 +20,33 @@ export async function runSeed(conn) {
     const warehouseId = whRows[0].id;
 
     const seedItems = [
-      { productId: 1, variantId: 1, sku: 'CH-CHEM-FLOOR-1L', initialQty: 50, reorderLevel: 10 },
-      { productId: 2, variantId: 2, sku: 'CH-CHEM-GLASS-500ML', initialQty: 60, reorderLevel: 12 },
-      { productId: 3, variantId: 3, sku: 'CH-TOOL-MOP-360', initialQty: 25, reorderLevel: 5 },
-      { productId: 4, variantId: 4, sku: 'CH-TOOL-MICRO-SET5', initialQty: 80, reorderLevel: 15 },
+      { sku: 'CH-CHEM-FLOOR-1L', initialQty: 50, reorderLevel: 10 },
+      { sku: 'CH-CHEM-GLASS-500ML', initialQty: 60, reorderLevel: 12 },
+      { sku: 'CH-TOOL-MOP-360', initialQty: 25, reorderLevel: 5 },
+      { sku: 'CH-TOOL-MICRO-SET5', initialQty: 80, reorderLevel: 15 },
+      { sku: 'CH-CHEM-MULTI-500ML', initialQty: 42, reorderLevel: 8 },
+      { sku: 'CH-CHEM-DISINFECT-1L', initialQty: 34, reorderLevel: 8 },
+      { sku: 'CH-TOOL-BRUSH-SET3', initialQty: 28, reorderLevel: 6 },
+      { sku: 'CH-TOOL-SQUEEGEE-45', initialQty: 18, reorderLevel: 5 },
+      { sku: 'CH-FRESH-ROOM-250ML', initialQty: 46, reorderLevel: 10 },
+      { sku: 'CH-FRESH-REFILL-500ML', initialQty: 30, reorderLevel: 8 },
+      { sku: 'CH-TOOL-GLOVE-L', initialQty: 120, reorderLevel: 24 },
+      { sku: 'CH-CHEM-TOILET-700ML', initialQty: 55, reorderLevel: 12 },
     ];
 
-    for (const item of seedItems) {
+    for (const [index, item] of seedItems.entries()) {
+      // Products and their default variants are inserted in this deterministic
+      // order by the product seed. Do not read cleanhome_product here because
+      // database isolation between service accounts is intentional.
+      const productId = index + 1;
+      const variantId = index + 1;
       await conn.execute(
         `INSERT INTO inventory_items (
            warehouse_id, product_id, variant_id, sku, on_hand_qty, reserved_qty, reorder_level
          )
          VALUES (?, ?, ?, ?, 0, 0, ?)
          ON DUPLICATE KEY UPDATE reorder_level = VALUES(reorder_level)`,
-        [warehouseId, item.productId, item.variantId, item.sku, item.reorderLevel],
+        [warehouseId, productId, variantId, item.sku, item.reorderLevel],
       );
 
       const idempotencyKey = `seed-initial-inbound-${item.sku}`;
@@ -63,7 +76,7 @@ export async function runSeed(conn) {
              transaction_code, idempotency_key, warehouse_id, transaction_type,
              reference_type, reference_id, actor_user_id, note
            )
-           VALUES (?, ?, ?, 'INBOUND', 'INITIAL_SEED', ?, 1, 'Nhập kho khởi tạo dữ liệu mẫu')`,
+           VALUES (?, ?, ?, 'INBOUND', 'INITIAL_SEED', ?, 1, 'Nhập kho đầu kỳ CleanHome')`,
           [txCode, idempotencyKey, warehouseId, item.sku],
         );
 

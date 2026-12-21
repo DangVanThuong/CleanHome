@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from 'express';
+import express, { type Express, type Request, type Response } from 'express';
 import type {
   ApiSuccessEnvelope,
   GatewayAggregatedHealthPayload,
@@ -14,6 +14,7 @@ import { createOrderGatewayRouter } from './order-proxy.js';
 import { createPaymentGatewayRouter } from './payment-proxy.js';
 import { createProductGatewayRouter } from './product-proxy.js';
 import { createStaffGatewayRouter } from './staff-proxy.js';
+import { createUploadGatewayRouter, resolveUploadsRootDir } from './upload-routes.js';
 import { createUserGatewayRouter } from './user-proxy.js';
 
 const RESPONSIBILITY =
@@ -141,6 +142,15 @@ export function createGatewayApp(overrides: Partial<ApiGatewayConfig> = {}): Exp
         '/api/v1/inventory',
         createInventoryGatewayRouter({
           inventoryServiceUrl: config.inventoryServiceUrl,
+          jwtConfig: config.jwt,
+        }),
+      );
+
+      expressApp.use('/uploads', express.static(resolveUploadsRootDir()));
+
+      expressApp.use(
+        '/api/v1/uploads',
+        createUploadGatewayRouter({
           jwtConfig: config.jwt,
         }),
       );

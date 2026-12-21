@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { StaffLeaveRequestDto } from '@cleanhome/contracts';
+import { StatusBadge } from '@cleanhome/ui';
 import { StaffShell } from '@/components/staff-shell';
 import { staffService } from '@/services/staff.service';
 
@@ -135,7 +136,7 @@ export default function StaffLeaveRequestsPage() {
                   {new Date(req.startAt).toLocaleDateString('vi-VN')} →{' '}
                   {new Date(req.endAt).toLocaleDateString('vi-VN')}
                 </strong>
-                <span className="ch-badge">{req.status}</span>
+                <StatusBadge status={req.status} />
               </div>
               <p className="ch-muted" style={{ margin: '6px 0 0' }}>
                 Lý do: {req.reason}

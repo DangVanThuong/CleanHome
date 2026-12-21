@@ -909,4 +909,110 @@ export class PaymentService {
     const refunds = await this.getRefundsForPayment(paymentId);
     return this.mapPayment(updated, { refunds });
   }
+
+  public async getAdminAnalytics(range: 'today' | '7d' | '30d' | 'month' | 'year') {
+    const now = new Date();
+    let start: Date;
+    if (range === 'today') {
+      start = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0),
+      );
+    } else if (range === '7d') {
+      start = new Date(now.getTime() - 7 * 86_400_000);
+    } else if (range === 'month') {
+      start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0));
+    } else if (range === 'year') {
+      start = new Date(Date.UTC(now.getUTCFullYear(), 0, 1, 0, 0, 0));
+    } else {
+      start = new Date(now.getTime() - 30 * 86_400_000);
+    }
+
+    const [statusRows, methodRows, dailyRows, refundRows] = await Promise.all([
+      this.db.queryRows<RowDataPacket[]>(
+        `SELECT payment_status, COUNT(*) AS cnt
+         FROM payments
+         WHERE created_at >= ?
+         GROUP BY payment_status`,
+        [start],
+      ),
+      this.db.queryRows<RowDataPacket[]>(
+        `SELECT method_code,
+                COUNT(*) AS cnt,
+                SUM(CASE WHEN payment_status = 'PAID' THEN 1 ELSE 0 END) AS success_cnt,
+                COALESCE(SUM(CASE WHEN payment_status = 'PAID' THEN paid_amount ELSE 0 END), 0) AS success_amount
+         FROM payments
+         WHERE created_at >= ?
+         GROUP BY method_code`,
+        [start],
+      ),
+      this.db.queryRows<RowDataPacket[]>(
+        `SELECT DATE_FORMAT(COALESCE(paid_at, created_at), '%Y-%m-%d') AS day,
+                order_type,
+                COALESCE(SUM(paid_amount), 0) AS revenue
+         FROM payments
+         WHERE payment_status = 'PAID' AND COALESCE(paid_at, created_at) >= ?
+         GROUP BY DATE_FORMAT(COALESCE(paid_at, created_at), '%Y-%m-%d'), order_type
+         ORDER BY day ASC`,
+        [start],
+      ),
+      this.db.queryRows<RowDataPacket[]>(
+        `SELECT COALESCE(SUM(refunded_amount), 0) AS total_refunded
+         FROM payments
+         WHERE created_at >= ?`,
+        [start],
+      ),
+    ]);
+
+    const byStatus: Record<string, number> = {};
+    for (const r of statusRows) {
+      const mapped = mapLifecycleStatus(r as unknown as PaymentRow);
+      byStatus[mapped] = (byStatus[mapped] ?? 0) + Number(r.cnt);
+    }
+
+    const dailyMap = new Map<
+      string,
+      { date: string; serviceRevenue: number; productRevenue: number; totalRevenue: number }
+    >();
+    let serviceSuccessRevenue = 0;
+    let productSuccessRevenue = 0;
+
+    for (const r of dailyRows) {
+      const day = String(r.day);
+      const rev = Number(r.revenue);
+      const entry = dailyMap.get(day) ?? {
+        date: day,
+        serviceRevenue: 0,
+        productRevenue: 0,
+        totalRevenue: 0,
+      };
+      if (r.order_type === 'SERVICE_ORDER') {
+        entry.serviceRevenue += rev;
+        serviceSuccessRevenue += rev;
+      } else {
+        entry.productRevenue += rev;
+        productSuccessRevenue += rev;
+      }
+      entry.totalRevenue = entry.serviceRevenue + entry.productRevenue;
+      dailyMap.set(day, entry);
+    }
+
+    return {
+      range,
+      totalSuccessRevenue: Number((serviceSuccessRevenue + productSuccessRevenue).toFixed(2)),
+      serviceSuccessRevenue: Number(serviceSuccessRevenue.toFixed(2)),
+      productSuccessRevenue: Number(productSuccessRevenue.toFixed(2)),
+      totalRefundedAmount: Number(refundRows[0]?.total_refunded ?? 0),
+      pendingCount: (byStatus.PENDING ?? 0) + (byStatus.PROCESSING ?? 0),
+      successCount: byStatus.SUCCESS ?? 0,
+      failedCount: (byStatus.FAILED ?? 0) + (byStatus.CANCELLED ?? 0) + (byStatus.EXPIRED ?? 0),
+      byStatus,
+      byMethod: methodRows.map((r) => ({
+        methodCode: String(r.method_code),
+        count: Number(r.cnt),
+        successCount: Number(r.success_cnt),
+        successAmount: Number(r.success_amount).toFixed(2),
+      })),
+      dailyRevenue: [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    };
+  }
 }

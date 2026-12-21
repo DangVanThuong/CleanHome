@@ -10,7 +10,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./src/styles.css",
+    "./tokens.css": "./src/tokens.css",
+    "./uiverse-primitives.css": "./src/uiverse-primitives.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

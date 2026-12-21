@@ -5,6 +5,7 @@ import type { UserService } from './service.js';
 import {
   parsePositiveId,
   validateCreateAddressInput,
+  validateListUsersQuery,
   validateUpdateAddressInput,
   validateUpdateProfileInput,
 } from './validation.js';
@@ -93,6 +94,25 @@ export function createUserRouter(service: UserService, jwtConfig?: JwtAuthConfig
         const addressId = parsePositiveId(req.params.id, 'id');
         const updated = await service.setMyDefaultAddress(getPrincipal(req), addressId);
         sendData(res, 200, updated);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // Admin-only endpoint to list users with pagination/search/status filter
+  router.get(
+    '/',
+    requireRoles('ADMIN'),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const query = validateListUsersQuery(req.query as Record<string, unknown>);
+        const { items, meta } = await service.listUsers(query);
+        const body: ApiSuccessEnvelope<typeof items> = {
+          data: items,
+          meta: meta as unknown as Record<string, unknown>,
+        };
+        res.status(200).json(body);
       } catch (err) {
         next(err);
       }

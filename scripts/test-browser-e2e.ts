@@ -467,7 +467,9 @@ test('CleanHome 2.0 Full-Stack Real-Browser E2E Closure (Customer + Admin + Staf
         await page.getByRole('button', { name: /IN_PROGRESS/i }).click();
         await page.getByRole('button', { name: /COMPLETED/i }).waitFor({ timeout: 8_000 });
         await page.getByRole('button', { name: /COMPLETED/i }).click();
-        await page.locator('.ch-badge', { hasText: 'COMPLETED' }).waitFor({ timeout: 8_000 });
+        await page
+          .locator('.ch-badge', { hasText: /Hoàn thành|COMPLETED/i })
+          .waitFor({ timeout: 8_000 });
 
         // Leave Requests (far future 2028)
         await page.goto(`${STAFF_URL}/leave-requests`, { waitUntil: 'networkidle' });
@@ -540,9 +542,9 @@ test('CleanHome 2.0 Full-Stack Real-Browser E2E Closure (Customer + Admin + Staf
         await page.getByText(bankProductOrderCode).first().waitFor({ timeout: 8_000 });
         const prodText = await page.locator('main').innerText();
         assert.match(prodText, new RegExp(bankProductOrderCode));
-        assert.match(prodText, /PAID/);
+        assert.match(prodText, /Đã thanh toán|PAID/i);
         assert.match(prodText, new RegExp(cashProductOrderCode));
-        assert.match(prodText, /CONFIRMED/);
+        assert.match(prodText, /Đã xác nhận|CONFIRMED/i);
 
         assert.equal(pageErrors.length, 0, `Uncaught mobile page errors: ${pageErrors.join('; ')}`);
         await context.close();

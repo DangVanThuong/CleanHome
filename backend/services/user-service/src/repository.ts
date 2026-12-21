@@ -1,6 +1,7 @@
 import type {
   AppRole,
   AuthenticatedPrincipal,
+  PaginationMeta,
   UserAccountStatus,
   UserAddressDto,
   UserGender,
@@ -13,7 +14,12 @@ import {
   type ResultSetHeader,
   type RowDataPacket,
 } from '@cleanhome/shared';
-import type { CreateAddressInput, UpdateAddressInput, UpdateProfileInput } from './validation.js';
+import type {
+  CreateAddressInput,
+  ListUsersQuery,
+  UpdateAddressInput,
+  UpdateProfileInput,
+} from './validation.js';
 
 interface UserProfileJoinRow extends RowDataPacket {
   id: number;
@@ -116,6 +122,65 @@ export class UserRepository {
       dateOfBirth: formatDateOnly(row.date_of_birth),
       createdAt: new Date(row.created_at).toISOString(),
       updatedAt: new Date(row.updated_at).toISOString(),
+    };
+  }
+
+  public async listUsers(
+    query: ListUsersQuery,
+  ): Promise<{ items: UserProfileDto[]; meta: PaginationMeta }> {
+    const conditions: string[] = ['u.deleted_at IS NULL'];
+    const params: (string | number)[] = [];
+
+    if (query.status) {
+      conditions.push('u.status = ?');
+      params.push(query.status);
+    }
+    if (query.search) {
+      conditions.push('(p.full_name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)');
+      const like = `%${query.search}%`;
+      params.push(like, like, like);
+    }
+
+    const whereSql = conditions.join(' AND ');
+    const countRows = await this.db.queryRows<RowDataPacket[]>(
+      `SELECT COUNT(*) AS total
+       FROM users u
+       INNER JOIN user_profiles p ON p.user_id = u.id
+       WHERE ${whereSql}`,
+      params,
+    );
+    const total = Number(countRows[0]?.total ?? 0);
+    const offset = (query.page - 1) * query.limit;
+
+    const rows = await this.db.queryRows<UserProfileJoinRow[]>(
+      `SELECT u.id,
+              u.user_code,
+              u.email,
+              u.phone,
+              u.role_code,
+              u.status,
+              p.full_name,
+              p.avatar_url,
+              p.gender,
+              DATE_FORMAT(p.date_of_birth, '%Y-%m-%d') AS date_of_birth,
+              u.created_at,
+              GREATEST(u.updated_at, p.updated_at) AS updated_at
+       FROM users u
+       INNER JOIN user_profiles p ON p.user_id = u.id
+       WHERE ${whereSql}
+       ORDER BY u.id DESC
+       LIMIT ${Number(query.limit)} OFFSET ${Number(offset)}`,
+      params,
+    );
+
+    return {
+      items: rows.map((r) => this.mapProfileRow(r)),
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / query.limit),
+      },
     };
   }
 

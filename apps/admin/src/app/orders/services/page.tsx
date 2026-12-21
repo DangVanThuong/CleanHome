@@ -1,14 +1,26 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ServiceOrderDto, StaffProfileDto } from '@cleanhome/contracts';
+import { StatusBadge, UiLoader, UiSearchInput } from '@cleanhome/ui';
 import { AdminShell } from '@/components/admin-shell';
 import { adminService } from '@/services/admin.service';
+
+const FILTER_TABS = [
+  { value: '', label: 'Tất cả' },
+  { value: 'PENDING', label: 'Chờ xử lý' },
+  { value: 'CONFIRMED', label: 'Đã xác nhận' },
+  { value: 'ASSIGNED', label: 'Đã phân công' },
+  { value: 'IN_PROGRESS', label: 'Đang thực hiện' },
+  { value: 'COMPLETED', label: 'Hoàn thành' },
+] as const;
 
 export default function AdminServiceOrdersPage() {
   const [orders, setOrders] = useState<ServiceOrderDto[]>([]);
   const [staffList, setStaffList] = useState<StaffProfileDto[]>([]);
   const [selectedStaff, setSelectedStaff] = useState<Record<number, number>>({});
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -18,7 +30,7 @@ export default function AdminServiceOrdersPage() {
     setError(null);
     try {
       const [ordersRes, staffRes] = await Promise.all([
-        adminService.listServiceOrders(1, 30),
+        adminService.listServiceOrders(1, 50),
         adminService.listStaff(1, 50),
       ]);
       setOrders(ordersRes.items);
@@ -60,14 +72,70 @@ export default function AdminServiceOrdersPage() {
     }
   }
 
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (statusFilter && o.orderStatus !== statusFilter) return false;
+      if (q && !o.orderCode.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [orders, search, statusFilter]);
+
   return (
     <AdminShell>
-      <h1 style={{ margin: '0 0 12px', fontSize: '20px' }}>Quản lý Đơn dịch vụ (SERVICE_ORDER)</h1>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px',
+          marginBottom: '16px',
+        }}
+      >
+        <div>
+          <h1 style={{ margin: '0 0 4px', fontSize: '20px' }}>Quản lý đơn dịch vụ</h1>
+          <p className="ch-muted" style={{ margin: 0 }}>
+            Xác nhận lịch hẹn và phân công nhân viên vệ sinh phù hợp.
+          </p>
+        </div>
+        <div style={{ minWidth: '240px' }}>
+          <UiSearchInput
+            value={search}
+            onChange={setSearch}
+            onClear={() => setSearch('')}
+            placeholder="Tìm theo mã đơn..."
+            aria-label="Tìm theo mã đơn dịch vụ"
+          />
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
+        {FILTER_TABS.map((tab) => (
+          <button
+            key={tab.label}
+            type="button"
+            className={`ch-btn ${statusFilter === tab.value ? 'ch-btn-primary' : 'ch-btn-secondary'}`}
+            onClick={() => setStatusFilter(tab.value)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {error && <div className="ch-alert-error">{error}</div>}
       {message && <div className="ch-alert-success">{message}</div>}
 
       {loading ? (
-        <div className="ch-admin-loading">Đang tải đơn dịch vụ...</div>
+        <div className="ch-admin-loading">
+          <UiLoader label="Đang tải đơn dịch vụ..." />
+        </div>
+      ) : filteredOrders.length === 0 ? (
+        <div className="ch-card">
+          <p className="ch-muted" style={{ margin: 0 }}>
+            Chưa có đơn dịch vụ phù hợp.
+          </p>
+        </div>
       ) : (
         <div className="ch-card ch-table-wrap">
           <table className="ch-table">
@@ -77,19 +145,19 @@ export default function AdminServiceOrdersPage() {
                 <th>Thời gian</th>
                 <th>Tổng tiền</th>
                 <th>Trạng thái</th>
-                <th>Phân công nhân viên</th>
+                <th>Điều phối</th>
               </tr>
             </thead>
             <tbody>
-              {orders.map((order) => (
+              {filteredOrders.map((order) => (
                 <tr key={order.id}>
                   <td>
-                    <strong>{order.orderCode}</strong>
+                    <strong className="ch-mono">{order.orderCode}</strong>
                   </td>
                   <td>{new Date(order.scheduledStartAt).toLocaleString('vi-VN')}</td>
-                  <td>{Number(order.totalAmount).toLocaleString('vi-VN')} đ</td>
+                  <td className="ch-num">{Number(order.totalAmount).toLocaleString('vi-VN')} đ</td>
                   <td>
-                    <span className="ch-badge">{order.orderStatus}</span>
+                    <StatusBadge status={order.orderStatus} />
                   </td>
                   <td>
                     {order.orderStatus === 'PENDING' ? (
@@ -104,6 +172,7 @@ export default function AdminServiceOrdersPage() {
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                         <select
                           className="ch-select"
+                          aria-label={`Chọn nhân viên cho đơn ${order.orderCode}`}
                           style={{ maxWidth: '180px' }}
                           value={selectedStaff[order.id] ?? ''}
                           onChange={(e) =>

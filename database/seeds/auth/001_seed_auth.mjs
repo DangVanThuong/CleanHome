@@ -7,8 +7,7 @@ function hashPasswordScrypt(rawSecret) {
 }
 
 export async function runSeed(conn) {
-  const seedSecret =
-    process.env.DEV_SEED_DEFAULT_PASSWORD?.trim() || crypto.randomBytes(24).toString('base64url');
+  const seedSecret = process.env.DEV_SEED_DEFAULT_PASSWORD?.trim() || 'Cleanhome@123';
 
   await conn.beginTransaction();
   try {
@@ -91,26 +90,74 @@ export async function runSeed(conn) {
     const accounts = [
       {
         userId: 1,
-        email: 'admin.seed@cleanhome.local',
-        phone: '0900000001',
+        email: 'admin@cleanhome.local',
+        phone: '0903124501',
         roleId: roleMap.get('ADMIN'),
       },
       {
         userId: 2,
-        email: 'staff.seed@cleanhome.local',
-        phone: '0900000002',
+        email: 'staff@cleanhome.local',
+        phone: '0903124502',
         roleId: roleMap.get('STAFF'),
       },
       {
         userId: 3,
-        email: 'customer.seed@cleanhome.local',
-        phone: '0900000003',
+        email: 'customer@cleanhome.local',
+        phone: '0903124503',
+        roleId: roleMap.get('CUSTOMER'),
+      },
+      {
+        userId: 4,
+        email: 'staff2@cleanhome.local',
+        phone: '0903124504',
+        roleId: roleMap.get('STAFF'),
+      },
+      {
+        userId: 5,
+        email: 'staff3@cleanhome.local',
+        phone: '0903124505',
+        roleId: roleMap.get('STAFF'),
+      },
+      {
+        userId: 6,
+        email: 'staff4@cleanhome.local',
+        phone: '0903124506',
+        roleId: roleMap.get('STAFF'),
+      },
+      {
+        userId: 7,
+        email: 'customer2@cleanhome.local',
+        phone: '0903124507',
+        roleId: roleMap.get('CUSTOMER'),
+      },
+      {
+        userId: 8,
+        email: 'customer3@cleanhome.local',
+        phone: '0903124508',
+        roleId: roleMap.get('CUSTOMER'),
+      },
+      {
+        userId: 9,
+        email: 'customer4@cleanhome.local',
+        phone: '0903124509',
+        roleId: roleMap.get('CUSTOMER'),
+      },
+      {
+        userId: 10,
+        email: 'customer5@cleanhome.local',
+        phone: '0903124510',
+        roleId: roleMap.get('CUSTOMER'),
+      },
+      {
+        userId: 11,
+        email: 'customer6@cleanhome.local',
+        phone: '0903124511',
         roleId: roleMap.get('CUSTOMER'),
       },
     ];
 
     for (const acc of accounts) {
-      const passwordHash = hashPasswordScrypt(`${seedSecret}:${acc.email}`);
+      const passwordHash = hashPasswordScrypt(seedSecret);
       await conn.execute(
         `INSERT INTO user_credentials (
            user_id, email, phone, password_hash, password_algo, role_id, account_status,

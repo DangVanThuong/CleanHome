@@ -326,16 +326,17 @@ function CheckoutContent() {
                   <span>
                     {item.productName} ({item.sku}) x{item.quantity}
                   </span>
-                  <strong>{formatVnd(item.unitPrice * item.quantity)}</strong>
+                  <strong className="ch-num">{formatVnd(item.unitPrice * item.quantity)}</strong>
                 </div>
               ))}
               <hr className="ch-divider" />
               <div className="ch-summary-row ch-summary-total">
                 <span>Tạm tính dự kiến</span>
-                <strong>{formatVnd(estimatedSubtotal)}</strong>
+                <strong className="ch-num">{formatVnd(estimatedSubtotal)}</strong>
               </div>
               <p className="ch-muted-note">
-                Tổng tiền chính thức sẽ được hệ thống tính và xác nhận khi tạo đơn hàng.
+                Số lượng sản phẩm được tạm giữ trong quá trình hoàn tất thanh toán. Tổng tiền chính
+                thức sẽ được hệ thống xác nhận khi tạo đơn hàng.
               </p>
             </div>
           )}

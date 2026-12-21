@@ -20,12 +20,12 @@ import { orderService } from '@/services/order.service';
 
 const STATUS_FILTERS = [
   { value: '', label: 'Tất cả trạng thái' },
-  { value: 'PENDING', label: 'Chờ xác nhận (PENDING)' },
-  { value: 'CONFIRMED', label: 'Đã xác nhận (CONFIRMED)' },
-  { value: 'ASSIGNED', label: 'Đã phân công (ASSIGNED)' },
-  { value: 'IN_PROGRESS', label: 'Đang thực hiện (IN_PROGRESS)' },
-  { value: 'COMPLETED', label: 'Hoàn thành (COMPLETED)' },
-  { value: 'CANCELLED', label: 'Đã hủy (CANCELLED)' },
+  { value: 'PENDING', label: 'Chờ xác nhận' },
+  { value: 'CONFIRMED', label: 'Đã xác nhận' },
+  { value: 'ASSIGNED', label: 'Đã phân công' },
+  { value: 'IN_PROGRESS', label: 'Đang thực hiện' },
+  { value: 'COMPLETED', label: 'Hoàn thành' },
+  { value: 'CANCELLED', label: 'Đã hủy' },
 ] as const;
 
 function formatVnd(amount: string | number): string {

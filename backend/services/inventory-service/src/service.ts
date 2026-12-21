@@ -24,6 +24,7 @@ interface InventoryItemRow extends RowDataPacket {
   reserved_qty: number;
   available_qty: number;
   reorder_level: number;
+  quantity_sold?: number;
   updated_at: Date;
 }
 
@@ -89,6 +90,7 @@ export class InventoryService {
       availableQuantity: available,
       minimumStockLevel: minLevel,
       isLowStock: available <= minLevel,
+      quantitySold: Number(row.quantity_sold ?? 0),
       updatedAt: new Date(row.updated_at).toISOString(),
     };
   }
@@ -161,7 +163,16 @@ export class InventoryService {
     const offset = (page - 1) * limit;
 
     const rows = await this.db.queryRows<InventoryItemRow[]>(
-      `SELECT * FROM inventory_items WHERE ${whereSql} ORDER BY id DESC LIMIT ${Number(limit)} OFFSET ${Number(offset)}`,
+      `SELECT i.*, COALESCE(s.quantity_sold, 0) AS quantity_sold
+       FROM inventory_items i
+       LEFT JOIN (
+         SELECT m.inventory_item_id, SUM(m.quantity) AS quantity_sold
+         FROM stock_movements m
+         INNER JOIN inventory_transactions t ON t.id = m.inventory_transaction_id
+         WHERE m.movement_type = 'CONSUME_RESERVATION'
+         GROUP BY m.inventory_item_id
+       ) s ON s.inventory_item_id = i.id
+       WHERE ${whereSql.replaceAll('sku', 'i.sku')} ORDER BY i.id DESC LIMIT ${Number(limit)} OFFSET ${Number(offset)}`,
       params,
     );
     return {

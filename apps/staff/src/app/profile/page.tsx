@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import type { StaffProfileDto } from '@cleanhome/contracts';
+import { StatusBadge } from '@cleanhome/ui';
 import { StaffShell } from '@/components/staff-shell';
 import { staffService } from '@/services/staff.service';
 
@@ -72,7 +73,9 @@ export default function StaffProfilePage() {
           <div style={{ marginBottom: '14px' }}>
             <strong>{profile.fullName}</strong> ({profile.staffCode})
             <div className="ch-muted">Email: {profile.email}</div>
-            <div className="ch-muted">Trạng thái: {profile.workStatus}</div>
+            <div className="ch-muted">
+              Trạng thái: <StatusBadge status={profile.workStatus} />
+            </div>
           </div>
 
           <form onSubmit={(e) => void handleSave(e)} style={{ display: 'grid', gap: '12px' }}>

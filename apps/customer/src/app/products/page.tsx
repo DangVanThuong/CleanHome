@@ -4,13 +4,13 @@ import { Suspense, useCallback, useEffect, useState, type FormEvent } from 'reac
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { ProductCategoryDto, ProductDto } from '@cleanhome/contracts';
+import { UiSearchInput } from '@cleanhome/ui';
 import {
   EmptyState,
   ErrorState,
   Loading,
   PageContainer,
   Pagination,
-  PrimaryButton,
   SectionHeading,
 } from '@/components/ui';
 import { ApiClientError } from '@/lib/api-error';
@@ -74,52 +74,55 @@ function ProductsCatalogContent() {
   return (
     <PageContainer className="ch-page-pad">
       <SectionHeading
-        title="Cửa hàng sản phẩm vệ sinh"
-        subtitle="Sản phẩm tẩy rửa sinh học và dụng cụ vệ sinh chính hãng CleanHome."
+        title="Sản phẩm vệ sinh"
+        subtitle="Dung dịch làm sạch và dụng cụ gia đình chính hãng."
         action={
-          <Link href="/cart" className="ch-btn ch-btn-secondary">
-            Xem giỏ hàng
-          </Link>
+          <form onSubmit={handleSearch} style={{ minWidth: '240px' }}>
+            <UiSearchInput
+              value={searchInput}
+              onChange={(val) => {
+                setSearchInput(val);
+                if (!val) {
+                  setAppliedSearch('');
+                  setPage(1);
+                }
+              }}
+              onClear={() => {
+                setSearchInput('');
+                setAppliedSearch('');
+                setPage(1);
+              }}
+              placeholder="Tìm sản phẩm, mã hàng..."
+              aria-label="Tìm sản phẩm"
+            />
+          </form>
         }
       />
 
-      <div className="ch-filter-bar">
-        <div className="ch-chip-row" role="group" aria-label="Lọc theo danh mục sản phẩm">
+      <div className="ch-prod-tabs" role="group" aria-label="Lọc theo danh mục sản phẩm">
+        <button
+          type="button"
+          className={`ch-prod-tab ${selectedCategoryId === undefined ? 'is-active' : ''}`}
+          onClick={() => {
+            setSelectedCategoryId(undefined);
+            setPage(1);
+          }}
+        >
+          Tất cả
+        </button>
+        {categories.map((cat) => (
           <button
+            key={cat.id}
             type="button"
-            className={`ch-chip ${selectedCategoryId === undefined ? 'ch-chip-active' : ''}`}
+            className={`ch-prod-tab ${selectedCategoryId === cat.id ? 'is-active' : ''}`}
             onClick={() => {
-              setSelectedCategoryId(undefined);
+              setSelectedCategoryId(cat.id);
               setPage(1);
             }}
           >
-            Tất cả
+            {cat.name}
           </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              className={`ch-chip ${selectedCategoryId === cat.id ? 'ch-chip-active' : ''}`}
-              onClick={() => {
-                setSelectedCategoryId(cat.id);
-                setPage(1);
-              }}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSearch} className="ch-inline-search">
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Tìm sản phẩm, SKU..."
-            className="ch-form-control"
-          />
-          <PrimaryButton type="submit">Tìm</PrimaryButton>
-        </form>
+        ))}
       </div>
 
       {loading ? (
@@ -128,45 +131,45 @@ function ProductsCatalogContent() {
         <ErrorState message={error} onRetry={() => void loadProducts()} />
       ) : products.length === 0 ? (
         <EmptyState
-          title="Không tìm thấy sản phẩm phù hợp"
-          description="Thử đổi từ khóa tìm kiếm hoặc chọn danh mục khác."
+          title="Chưa có sản phẩm phù hợp"
+          description="Thử từ khóa khác hoặc chọn lại danh mục."
         />
       ) : (
         <>
-          <div className="ch-catalog-grid">
+          <div className="ch-ed-product-grid">
             {products.map((prod) => {
               const imgUrl = prod.images?.[0]?.imageUrl;
               return (
-                <article key={prod.id} className="ch-card ch-catalog-card">
-                  <img
-                    src={imgUrl || '/images/product-cleaning-kit.jpg'}
-                    alt={prod.name}
-                    className="ch-catalog-img"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (!img.dataset.fallback) {
-                        img.dataset.fallback = '1';
-                        img.src = '/images/product-cleaning-kit.jpg';
-                      }
-                    }}
-                  />
-                  <div className="ch-catalog-body">
-                    <h3 className="ch-catalog-title">{prod.name}</h3>
-                    <p className="ch-catalog-desc">
-                      {prod.shortDescription || 'Sản phẩm vệ sinh chất lượng cao.'}
-                    </p>
-                    <div className="ch-catalog-meta">
-                      <span className="ch-price-tag">
+                <article key={prod.id} className="ch-ed-product-card">
+                  <Link href={`/products/${prod.id}`} className="ch-ed-product-img-wrap">
+                    <img
+                      src={imgUrl || '/images/product-cleaning-kit.jpg'}
+                      alt={prod.name}
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (!img.dataset.fallback) {
+                          img.dataset.fallback = '1';
+                          img.src = '/images/product-cleaning-kit.jpg';
+                        }
+                      }}
+                    />
+                  </Link>
+                  <div className="ch-ed-product-info">
+                    {prod.brand ? <span className="ch-ed-brand">{prod.brand}</span> : null}
+                    <h3 style={{ fontSize: '1rem' }}>{prod.name}</h3>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginTop: '4px',
+                      }}
+                    >
+                      <span className="ch-ed-price">
                         {formatVnd(prod.basePrice)} / {prod.unitLabel}
                       </span>
-                      {prod.brand ? <span className="ch-muted">{prod.brand}</span> : null}
-                    </div>
-                    <div className="ch-catalog-actions">
-                      <Link
-                        href={`/products/${prod.id}`}
-                        className="ch-btn ch-btn-primary ch-btn-full"
-                      >
-                        Xem chi tiết &amp; Chọn phân loại
+                      <Link href={`/products/${prod.id}`} className="ch-ed-link">
+                        Chọn mua →
                       </Link>
                     </div>
                   </div>

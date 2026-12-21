@@ -1,12 +1,30 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ProductOrderDto } from '@cleanhome/contracts';
+import {
+  StatusBadge,
+  translatePaymentMethod,
+  translateStatusLabel,
+  UiLoader,
+  UiSearchInput,
+} from '@cleanhome/ui';
 import { AdminShell } from '@/components/admin-shell';
 import { adminService } from '@/services/admin.service';
 
+const ORDER_FILTERS = [
+  { value: '', label: 'Tất cả' },
+  { value: 'PENDING', label: 'Chờ xử lý' },
+  { value: 'CONFIRMED', label: 'Đã xác nhận' },
+  { value: 'PROCESSING', label: 'Đang xử lý' },
+  { value: 'SHIPPED', label: 'Đang giao' },
+  { value: 'DELIVERED', label: 'Đã giao' },
+] as const;
+
 export default function AdminProductOrdersPage() {
   const [orders, setOrders] = useState<ProductOrderDto[]>([]);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -15,7 +33,7 @@ export default function AdminProductOrdersPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await adminService.listProductOrders(1, 30);
+      const res = await adminService.listProductOrders(1, 50);
       setOrders(res.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải đơn sản phẩm.');
@@ -33,21 +51,77 @@ export default function AdminProductOrdersPage() {
     setMessage(null);
     try {
       await adminService.updateProductOrderStatus(orderId, status);
-      setMessage(`Đã cập nhật trạng thái đơn #${orderId} sang ${status}.`);
+      setMessage(`Đã cập nhật trạng thái đơn #${orderId} sang ${translateStatusLabel(status)}.`);
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái đơn.');
     }
   }
 
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (statusFilter && o.orderStatus !== statusFilter) return false;
+      if (q && !o.orderCode.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [orders, search, statusFilter]);
+
   return (
     <AdminShell>
-      <h1 style={{ margin: '0 0 12px', fontSize: '20px' }}>Quản lý Đơn sản phẩm (PRODUCT_ORDER)</h1>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px',
+          marginBottom: '16px',
+        }}
+      >
+        <div>
+          <h1 style={{ margin: '0 0 4px', fontSize: '20px' }}>Quản lý đơn sản phẩm</h1>
+          <p className="ch-muted" style={{ margin: 0 }}>
+            Xác nhận đơn mua sản phẩm và theo dõi trạng thái thanh toán.
+          </p>
+        </div>
+        <div style={{ minWidth: '240px' }}>
+          <UiSearchInput
+            value={search}
+            onChange={setSearch}
+            onClear={() => setSearch('')}
+            placeholder="Tìm theo mã đơn..."
+            aria-label="Tìm theo mã đơn sản phẩm"
+          />
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
+        {ORDER_FILTERS.map((tab) => (
+          <button
+            key={tab.label}
+            type="button"
+            className={`ch-btn ${statusFilter === tab.value ? 'ch-btn-primary' : 'ch-btn-secondary'}`}
+            onClick={() => setStatusFilter(tab.value)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {error && <div className="ch-alert-error">{error}</div>}
       {message && <div className="ch-alert-success">{message}</div>}
 
       {loading ? (
-        <div className="ch-admin-loading">Đang tải đơn sản phẩm...</div>
+        <div className="ch-admin-loading">
+          <UiLoader label="Đang tải đơn sản phẩm..." />
+        </div>
+      ) : filteredOrders.length === 0 ? (
+        <div className="ch-card">
+          <p className="ch-muted" style={{ margin: 0 }}>
+            Chưa có đơn sản phẩm phù hợp.
+          </p>
+        </div>
       ) : (
         <div className="ch-card ch-table-wrap">
           <table className="ch-table">
@@ -62,19 +136,21 @@ export default function AdminProductOrdersPage() {
               </tr>
             </thead>
             <tbody>
-              {orders.map((order) => (
+              {filteredOrders.map((order) => (
                 <tr key={order.id}>
                   <td>
-                    <strong>{order.orderCode}</strong>
+                    <strong className="ch-mono">{order.orderCode}</strong>
                   </td>
-                  <td>{Number(order.totalAmount).toLocaleString('vi-VN')} đ</td>
-                  <td>{order.paymentMethod}</td>
+                  <td className="ch-num">{Number(order.totalAmount).toLocaleString('vi-VN')} đ</td>
+                  <td>{translatePaymentMethod(order.paymentMethod ?? '')}</td>
                   <td>
-                    <span className="ch-badge">{order.orderStatus}</span>
+                    <StatusBadge status={order.orderStatus} />
                   </td>
-                  <td>{order.paymentStatus}</td>
                   <td>
-                    {order.orderStatus === 'PENDING' && (
+                    <StatusBadge status={order.paymentStatus} />
+                  </td>
+                  <td>
+                    {order.orderStatus === 'PENDING' ? (
                       <button
                         type="button"
                         className="ch-btn ch-btn-primary"
@@ -82,6 +158,8 @@ export default function AdminProductOrdersPage() {
                       >
                         Xác nhận đơn
                       </button>
+                    ) : (
+                      <span className="ch-muted">—</span>
                     )}
                   </td>
                 </tr>

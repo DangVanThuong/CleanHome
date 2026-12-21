@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { BrandMark } from '@cleanhome/ui';
 import { FormInput, PageContainer, PrimaryButton } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
 import { ApiClientError } from '@/lib/api-error';
@@ -62,63 +63,74 @@ export default function RegisterPage() {
 
   return (
     <PageContainer className="ch-auth-wrap">
-      <div className="ch-card ch-auth-card">
-        <h1 className="ch-card-title">Đăng ký tài khoản Khách hàng</h1>
-        <p className="ch-card-subtitle">Tạo tài khoản CleanHome 2.0 miễn phí.</p>
+      <div className="ch-auth-split">
+        <aside className="ch-auth-brand-panel">
+          <BrandMark portalLabel="Customer" inverted />
+          <h2>Tạo tài khoản CleanHome 2.0</h2>
+          <p>
+            Đặt lịch dịch vụ vệ sinh tại nhà và mua sắm sản phẩm làm sạch gia đình với bảng giá minh
+            bạch.
+          </p>
+        </aside>
 
-        {apiError ? (
-          <div className="ch-alert ch-alert-error" role="alert">
-            {apiError}
-          </div>
-        ) : null}
-        {successMsg ? (
-          <div className="ch-alert ch-alert-success" role="status">
-            {successMsg}
-          </div>
-        ) : null}
+        <div className="ch-card ch-auth-card" style={{ margin: 0, maxWidth: 'none' }}>
+          <h1 className="ch-card-title">Đăng ký tài khoản Khách hàng</h1>
+          <p className="ch-card-subtitle">Tạo tài khoản CleanHome 2.0 miễn phí.</p>
 
-        <form onSubmit={(e) => void handleSubmit(e)} noValidate>
-          <FormInput
-            label="Email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            error={fieldErrors.email}
-            autoComplete="email"
-            required
-          />
-          <FormInput
-            label="Mật khẩu"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Tối thiểu 8 ký tự"
-            error={fieldErrors.password}
-            autoComplete="new-password"
-            required
-          />
-          <FormInput
-            label="Xác nhận mật khẩu"
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Nhập lại mật khẩu"
-            error={fieldErrors.confirmPassword}
-            autoComplete="new-password"
-            required
-          />
-          <PrimaryButton type="submit" fullWidth disabled={submitting}>
-            {submitting ? 'Đang tạo tài khoản...' : 'Đăng ký'}
-          </PrimaryButton>
-        </form>
+          {apiError ? (
+            <div className="ch-alert ch-alert-error" role="alert">
+              {apiError}
+            </div>
+          ) : null}
+          {successMsg ? (
+            <div className="ch-alert ch-alert-success" role="status">
+              {successMsg}
+            </div>
+          ) : null}
 
-        <p className="ch-auth-footer">
-          Đã có tài khoản?{' '}
-          <Link href="/login" className="ch-text-link">
-            Đăng nhập
-          </Link>
-        </p>
+          <form onSubmit={(e) => void handleSubmit(e)} noValidate>
+            <FormInput
+              label="Email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              error={fieldErrors.email}
+              autoComplete="email"
+              required
+            />
+            <FormInput
+              label="Mật khẩu"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Tối thiểu 8 ký tự"
+              error={fieldErrors.password}
+              autoComplete="new-password"
+              required
+            />
+            <FormInput
+              label="Xác nhận mật khẩu"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Nhập lại mật khẩu"
+              error={fieldErrors.confirmPassword}
+              autoComplete="new-password"
+              required
+            />
+            <PrimaryButton type="submit" fullWidth disabled={submitting}>
+              {submitting ? 'Đang tạo tài khoản...' : 'Đăng ký'}
+            </PrimaryButton>
+          </form>
+
+          <p className="ch-auth-footer">
+            Đã có tài khoản?{' '}
+            <Link href="/login" className="ch-text-link">
+              Đăng nhập
+            </Link>
+          </p>
+        </div>
       </div>
     </PageContainer>
   );

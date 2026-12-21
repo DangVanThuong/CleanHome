@@ -62,6 +62,26 @@ export function createPaymentRouter(service: PaymentService, jwtConfig?: JwtAuth
   // ---------------------------------------------------------------------------
 
   router.get(
+    '/admin/analytics',
+    authenticate,
+    requireRoles('ADMIN'),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const rawRange = typeof req.query.range === 'string' ? req.query.range.trim() : '30d';
+        const range = (['today', '7d', '30d', 'month', 'year'] as const).includes(
+          rawRange as 'today' | '7d' | '30d' | 'month' | 'year',
+        )
+          ? (rawRange as 'today' | '7d' | '30d' | 'month' | 'year')
+          : '30d';
+        const data = await service.getAdminAnalytics(range);
+        sendData(res, 200, data);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.get(
     '/admin',
     authenticate,
     requireRoles('ADMIN'),

@@ -89,6 +89,7 @@ export function createPaymentGatewayRouter(options: PaymentGatewayProxyOptions):
 
   // ADMIN endpoints
   router.get('/admin', authenticate, requireRoles('ADMIN'), forwardToPaymentService);
+  router.get('/admin/analytics', authenticate, requireRoles('ADMIN'), forwardToPaymentService);
   router.get('/admin/:id', authenticate, requireRoles('ADMIN'), forwardToPaymentService);
   router.patch(
     '/admin/:id/confirm-cash',

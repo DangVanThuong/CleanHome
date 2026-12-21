@@ -97,6 +97,7 @@ export function createOrderGatewayRouter(options: OrderGatewayProxyOptions): Rou
   router.patch('/products/:id/cancel', requireRoles('CUSTOMER'), forwardToOrderService);
 
   // ADMIN Orders Management
+  router.get('/admin/analytics', requireRoles('ADMIN'), forwardToOrderService);
   router.get('/admin/services', requireRoles('ADMIN'), forwardToOrderService);
   router.get('/admin/products', requireRoles('ADMIN'), forwardToOrderService);
   router.patch('/admin/services/:id/status', requireRoles('ADMIN'), forwardToOrderService);

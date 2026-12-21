@@ -364,3 +364,50 @@ export function validateUpdateAddressInput(body: unknown): UpdateAddressInput {
 
   return patch;
 }
+
+export interface ListUsersQuery {
+  page: number;
+  limit: number;
+  search?: string;
+  status?: 'ACTIVE' | 'LOCKED' | 'INACTIVE';
+}
+
+export function validateListUsersQuery(query: Record<string, unknown>): ListUsersQuery {
+  let page = 1;
+  if (typeof query.page === 'string' && query.page.trim().length > 0) {
+    const parsed = Number(query.page.trim());
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+      throw new AppHttpError(400, 'VALIDATION_ERROR', 'page must be a positive integer.');
+    }
+    page = parsed;
+  }
+
+  let limit = 20;
+  if (typeof query.limit === 'string' && query.limit.trim().length > 0) {
+    const parsed = Number(query.limit.trim());
+    if (!Number.isInteger(parsed) || parsed <= 0 || parsed > 100) {
+      throw new AppHttpError(400, 'VALIDATION_ERROR', 'limit must be between 1 and 100.');
+    }
+    limit = parsed;
+  }
+
+  const search =
+    typeof query.search === 'string' && query.search.trim().length > 0
+      ? query.search.trim().slice(0, 120)
+      : undefined;
+
+  let status: ListUsersQuery['status'];
+  if (typeof query.status === 'string' && query.status.trim().length > 0) {
+    const upper = query.status.trim().toUpperCase();
+    if (upper !== 'ACTIVE' && upper !== 'LOCKED' && upper !== 'INACTIVE') {
+      throw new AppHttpError(
+        400,
+        'VALIDATION_ERROR',
+        'status must be ACTIVE, LOCKED, or INACTIVE.',
+      );
+    }
+    status = upper;
+  }
+
+  return { page, limit, search, status };
+}

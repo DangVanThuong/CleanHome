@@ -478,6 +478,7 @@ export interface InventoryItemDto {
   availableQuantity: number;
   minimumStockLevel: number;
   isLowStock: boolean;
+  quantitySold?: number;
   updatedAt: string;
 }
 

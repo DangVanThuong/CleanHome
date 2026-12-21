@@ -6,6 +6,7 @@ import type {
   ReactNode,
   SelectHTMLAttributes,
 } from 'react';
+import { UiLoader } from '@cleanhome/ui';
 
 export function PageContainer({
   children,
@@ -40,8 +41,7 @@ export function SectionHeading({
 export function Loading({ label = 'Đang tải dữ liệu...' }: { label?: string }) {
   return (
     <div className="ch-state-box" role="status" aria-live="polite">
-      <div className="ch-spinner" aria-hidden="true" />
-      <p className="ch-state-text">{label}</p>
+      <UiLoader label={label} />
     </div>
   );
 }

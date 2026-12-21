@@ -1,6 +1,16 @@
-import type { AuthenticatedPrincipal, UserAddressDto, UserProfileDto } from '@cleanhome/contracts';
+import type {
+  AuthenticatedPrincipal,
+  PaginationMeta,
+  UserAddressDto,
+  UserProfileDto,
+} from '@cleanhome/contracts';
 import type { UserRepository } from './repository.js';
-import type { CreateAddressInput, UpdateAddressInput, UpdateProfileInput } from './validation.js';
+import type {
+  CreateAddressInput,
+  ListUsersQuery,
+  UpdateAddressInput,
+  UpdateProfileInput,
+} from './validation.js';
 
 export class UserService {
   private readonly repository: UserRepository;
@@ -18,6 +28,12 @@ export class UserService {
     patch: UpdateProfileInput,
   ): Promise<UserProfileDto> {
     return this.repository.updateMyProfile(principal, patch);
+  }
+
+  public async listUsers(
+    query: ListUsersQuery,
+  ): Promise<{ items: UserProfileDto[]; meta: PaginationMeta }> {
+    return this.repository.listUsers(query);
   }
 
   public async getUserProfileById(targetUserId: number): Promise<UserProfileDto> {

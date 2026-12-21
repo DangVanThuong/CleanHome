@@ -580,4 +580,24 @@ export class OrderService {
   ): Promise<void> {
     return this.repository.updateOrderPaymentStatus(orderType, orderId, paymentStatus);
   }
+
+  public async getAdminAnalytics(range: 'today' | '7d' | '30d' | 'month' | 'year') {
+    const now = new Date();
+    let start: Date;
+    if (range === 'today') {
+      start = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0),
+      );
+    } else if (range === '7d') {
+      start = new Date(now.getTime() - 7 * 86_400_000);
+    } else if (range === 'month') {
+      start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0));
+    } else if (range === 'year') {
+      start = new Date(Date.UTC(now.getUTCFullYear(), 0, 1, 0, 0, 0));
+    } else {
+      start = new Date(now.getTime() - 30 * 86_400_000);
+    }
+    const analytics = await this.repository.getAdminAnalytics(start);
+    return { range, ...analytics };
+  }
 }

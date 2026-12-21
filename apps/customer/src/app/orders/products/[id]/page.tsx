@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import type { PaymentDto, ProductOrderDto } from '@cleanhome/contracts';
+import { StatusBadge, translatePaymentMethod } from '@cleanhome/ui';
 import { ProtectedRoute } from '@/components/auth/protected-route';
 import { ErrorState, Loading, PageContainer, PrimaryButton, SectionHeading } from '@/components/ui';
 import { orderService } from '@/services/order.service';
@@ -135,15 +136,15 @@ function ProductOrderDetailContent() {
           <h2 className="ch-card-title">Thông tin thanh toán</h2>
           <div className="ch-summary-row">
             <span>Trạng thái đơn</span>
-            <strong>{order.orderStatus}</strong>
+            <StatusBadge status={order.orderStatus} />
           </div>
           <div className="ch-summary-row">
             <span>Thanh toán</span>
-            <strong>{order.paymentStatus}</strong>
+            <StatusBadge status={order.paymentStatus} />
           </div>
           <div className="ch-summary-row">
             <span>Phương thức</span>
-            <strong>{order.paymentMethod}</strong>
+            <strong>{translatePaymentMethod(order.paymentMethod ?? '')}</strong>
           </div>
           <hr className="ch-divider" />
           <div className="ch-summary-row">

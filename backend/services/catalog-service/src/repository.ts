@@ -572,6 +572,17 @@ export class CatalogRepository {
   public async softDeleteCategory(categoryId: number): Promise<{ deleted: boolean; id: number }> {
     return this.db.withTransaction(async (conn) => {
       await this.ensureCategoryExists(conn, categoryId);
+      const [usageRows] = await conn.execute<RowDataPacket[]>(
+        'SELECT COUNT(*) AS total FROM services WHERE category_id = ? AND deleted_at IS NULL',
+        [categoryId],
+      );
+      if (Number(usageRows[0]?.total ?? 0) > 0) {
+        throw new AppHttpError(
+          409,
+          'CATEGORY_IN_USE',
+          'Không thể ngừng danh mục vì vẫn còn dịch vụ đang sử dụng danh mục này.',
+        );
+      }
 
       await conn.execute(
         `UPDATE service_categories

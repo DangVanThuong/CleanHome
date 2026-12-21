@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { BrandMark } from '@cleanhome/ui';
 import { useAdminAuth } from '@/context/auth-context';
 
 export default function AdminLoginPage() {
@@ -39,17 +40,21 @@ export default function AdminLoginPage() {
       style={{
         minHeight: '100vh',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
+        gap: '20px',
         padding: '16px',
+        background: 'var(--ch-navy)',
       }}
     >
-      <div className="ch-card" style={{ width: '100%', maxWidth: '400px' }}>
-        <h1 style={{ margin: '0 0 6px', fontSize: '20px', color: 'var(--ch-navy)' }}>
-          CleanHome Admin
+      <BrandMark portalLabel="Admin" inverted />
+      <div className="ch-card" style={{ width: '100%', maxWidth: '400px', padding: '24px' }}>
+        <h1 style={{ margin: '0 0 6px', fontSize: '20px', color: 'var(--ch-ink)' }}>
+          Đăng nhập Quản trị
         </h1>
         <p className="ch-muted" style={{ margin: '0 0 16px' }}>
-          Đăng nhập bằng tài khoản Quản trị viên (ADMIN)
+          Sử dụng tài khoản Quản trị viên (ADMIN) để vận hành hệ thống
         </p>
 
         {error && <div className="ch-alert-error">{error}</div>}
@@ -58,7 +63,7 @@ export default function AdminLoginPage() {
           <div>
             <label
               htmlFor="admin-email"
-              style={{ display: 'block', fontSize: '13px', marginBottom: 4 }}
+              style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: 4 }}
             >
               Email
             </label>
@@ -74,7 +79,7 @@ export default function AdminLoginPage() {
           <div>
             <label
               htmlFor="admin-password"
-              style={{ display: 'block', fontSize: '13px', marginBottom: 4 }}
+              style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: 4 }}
             >
               Mật khẩu
             </label>

@@ -617,6 +617,17 @@ export class ProductRepository {
   public async softDeleteCategory(categoryId: number): Promise<{ deleted: boolean; id: number }> {
     return this.db.withTransaction(async (conn) => {
       await this.ensureCategoryExists(conn, categoryId);
+      const [usageRows] = await conn.execute<RowDataPacket[]>(
+        'SELECT COUNT(*) AS total FROM products WHERE category_id = ? AND deleted_at IS NULL',
+        [categoryId],
+      );
+      if (Number(usageRows[0]?.total ?? 0) > 0) {
+        throw new AppHttpError(
+          409,
+          'CATEGORY_IN_USE',
+          'Không thể ngừng danh mục vì vẫn còn sản phẩm đang sử dụng danh mục này.',
+        );
+      }
       await conn.execute(
         `UPDATE product_categories
          SET deleted_at = UTC_TIMESTAMP(3), status = 'ARCHIVED'

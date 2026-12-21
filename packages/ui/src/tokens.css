@@ -1,0 +1,100 @@
+:root {
+  /* 1. Màu thương hiệu & bề mặt (đồng bộ 1:1 với CLEANHOME_TOKENS) */
+  --ch-ink: #16263e;
+  --ch-blue: #2563eb;
+  --ch-blue-hover: #1d4ed8;
+  --ch-blue-text: #1e3a8a;
+  --ch-navy: #0f1f3d;
+  --ch-navy-line: #2a3b5e;
+  --ch-navy-muted: #c7d4ec;
+  --ch-surface: #ffffff;
+  --ch-surface-alt: #f4f6fa;
+  --ch-line: #dbe2ee;
+  --ch-muted: #4b5b73;
+  --ch-tint-bg: #eaf1ff;
+  --ch-tint-border: #bfdbfe;
+
+  /* Compatibility aliases */
+  --ch-deep-blue: #1e3a8a;
+  --ch-blue-light: #eaf1ff;
+  --ch-bg: #f4f6fa;
+  --ch-bg-secondary: #eaf1ff;
+  --ch-surface-subtle: #f4f6fa;
+  --ch-border: #dbe2ee;
+  --ch-border-strong: #bfdbfe;
+  --ch-text: #16263e;
+  --ch-body: #334155;
+  --ch-text-muted: #4b5b73;
+  --ch-muted-light: #64748b;
+
+  /* 2. Màu trạng thái nghiệp vụ (Semantic Status) */
+  --ch-success: #0f766e;
+  --ch-success-bg: #ecfdf5;
+  --ch-success-border: #a7f3d0;
+  --ch-warn: #b45309;
+  --ch-warn-bg: #fffbeb;
+  --ch-warn-border: #fde68a;
+  --ch-warning: #b45309;
+  --ch-danger: #b91c1c;
+  --ch-danger-bg: #fef2f2;
+  --ch-danger-border: #fecaca;
+  --ch-info: #1e40af;
+  --ch-info-bg: #eff6ff;
+  --ch-info-border: #bfdbfe;
+
+  /* 3. Kiểu chữ hỗ trợ tốt dấu tiếng Việt */
+  --ch-font-sans: var(
+    --font-sans,
+    'Plus Jakarta Sans',
+    'Be Vietnam Pro',
+    system-ui,
+    -apple-system,
+    sans-serif
+  );
+  --ch-font-mono: var(--font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace);
+
+  /* 4. Thang khoảng cách (bội số 4px) */
+  --ch-sp-1: 4px;
+  --ch-sp-2: 8px;
+  --ch-sp-3: 12px;
+  --ch-sp-4: 16px;
+  --ch-sp-5: 20px;
+  --ch-sp-6: 24px;
+  --ch-sp-8: 32px;
+  --ch-sp-10: 40px;
+  --ch-sp-12: 48px;
+
+  /* 5. Bo góc & đổ bóng */
+  --ch-rad-sm: 6px;
+  --ch-rad-md: 10px;
+  --ch-rad-lg: 14px;
+  --ch-rad-xl: 14px;
+  --ch-rad-pill: 999px;
+  --ch-shadow-sm: 0 1px 2px rgba(15, 31, 61, 0.06);
+  --ch-shadow-md: 0 8px 20px rgba(15, 31, 61, 0.08);
+  --ch-shadow-cta: 0 6px 16px rgba(37, 99, 235, 0.24);
+  --ch-ring-focus: 0 0 0 3px rgba(37, 99, 235, 0.22);
+
+  /* 6. Chuyển động & lớp hiển thị */
+  --ch-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ch-dur-fast: 150ms;
+  --ch-dur-base: 220ms;
+  --ch-z-sticky: 20;
+  --ch-z-header: 30;
+  --ch-z-drawer: 40;
+  --ch-z-modal: 50;
+  --ch-z-tooltip: 60;
+}
+
+.ch-num,
+.ch-tabular,
+.ch-kpi__value,
+.ch-price,
+.ch-table td[data-numeric='true'] {
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-mono {
+  font-family: var(--ch-font-mono);
+  font-variant-numeric: tabular-nums;
+}

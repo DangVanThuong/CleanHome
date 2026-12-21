@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { StaffAssignmentDto } from '@cleanhome/contracts';
+import { StatusBadge, translateStatusLabel } from '@cleanhome/ui';
 import { StaffShell } from '@/components/staff-shell';
 import { staffService } from '@/services/staff.service';
 
@@ -50,7 +51,9 @@ export default function StaffJobDetailPage() {
     try {
       const updated = await staffService.updateJobStatus(job.id, nextStatus);
       setJob(updated);
-      setActionMessage(`Đã cập nhật trạng thái sang ${updated.scheduleStatus}.`);
+      setActionMessage(
+        `Đã cập nhật trạng thái sang ${translateStatusLabel(updated.scheduleStatus)}.`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái công việc.');
     } finally {
@@ -94,7 +97,7 @@ export default function StaffJobDetailPage() {
           <section className="ch-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h1 style={{ margin: 0, fontSize: '18px' }}>{job.serviceOrderCode}</h1>
-              <span className="ch-badge">{job.scheduleStatus}</span>
+              <StatusBadge status={job.scheduleStatus} />
             </div>
             <p className="ch-muted" style={{ marginTop: '8px' }}>
               Bắt đầu: {new Date(job.scheduledStartAt).toLocaleString('vi-VN')}
@@ -108,10 +111,11 @@ export default function StaffJobDetailPage() {
                 <button
                   type="button"
                   className="ch-btn ch-btn-primary"
+                  aria-label="Bắt đầu thực hiện (IN_PROGRESS)"
                   disabled={updatingStatus}
                   onClick={() => void handleStatusChange('IN_PROGRESS')}
                 >
-                  {updatingStatus ? 'Đang cập nhật...' : 'Bắt đầu thực hiện (IN_PROGRESS)'}
+                  {updatingStatus ? 'Đang cập nhật...' : 'Bắt đầu thực hiện'}
                 </button>
               )}
 
@@ -119,10 +123,11 @@ export default function StaffJobDetailPage() {
                 <button
                   type="button"
                   className="ch-btn ch-btn-primary"
+                  aria-label="Hoàn thành công việc (COMPLETED)"
                   disabled={updatingStatus}
                   onClick={() => void handleStatusChange('COMPLETED')}
                 >
-                  {updatingStatus ? 'Đang cập nhật...' : 'Hoàn thành công việc (COMPLETED)'}
+                  {updatingStatus ? 'Đang cập nhật...' : 'Hoàn thành công việc'}
                 </button>
               )}
             </div>

@@ -60,6 +60,7 @@
     "db:migrate:payment": "node scripts/db-migrate.mjs up payment",
     "db:rollback": "node scripts/db-migrate.mjs rollback",
     "db:seed": "node scripts/db-seed.mjs all",
+    "db:seed:reset": "node scripts/db-seed.mjs all --reset",
     "test:db": "tsx --test scripts/test-database-foundation.ts",
     "test:auth": "tsx --test scripts/test-auth-service.ts",
     "test:user": "tsx --test scripts/test-user-service.ts",

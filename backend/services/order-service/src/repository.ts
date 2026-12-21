@@ -1178,4 +1178,151 @@ export class OrderRepository {
       orderId,
     ]);
   }
+
+  public async getAdminAnalytics(rangeStart: Date): Promise<{
+    serviceOrders: {
+      total: number;
+      awaitingAssignment: number;
+      inProgress: number;
+      completed: number;
+      completionRate: number;
+      byStatus: Record<string, number>;
+      topServices: Array<{ serviceName: string; orderCount: number; revenue: string }>;
+    };
+    productOrders: {
+      total: number;
+      byStatus: Record<string, number>;
+      topProducts: Array<{
+        productName: string;
+        sku: string;
+        quantitySold: number;
+        revenue: string;
+      }>;
+    };
+    dailyOrders: Array<{ date: string; serviceCount: number; productCount: number }>;
+  }> {
+    const [svcStatusRows, prodStatusRows, topSvcRows, topProdRows, svcDailyRows, prodDailyRows] =
+      await Promise.all([
+        this.db.queryRows<RowDataPacket[]>(
+          `SELECT order_status, COUNT(*) AS cnt
+           FROM service_orders
+           WHERE created_at >= ?
+           GROUP BY order_status`,
+          [rangeStart],
+        ),
+        this.db.queryRows<RowDataPacket[]>(
+          `SELECT order_status, COUNT(*) AS cnt
+           FROM product_orders
+           WHERE created_at >= ?
+           GROUP BY order_status`,
+          [rangeStart],
+        ),
+        this.db.queryRows<RowDataPacket[]>(
+          `SELECT i.service_name_snapshot AS service_name,
+                  COUNT(DISTINCT i.service_order_id) AS order_count,
+                  COALESCE(SUM(i.line_total), 0) AS revenue
+           FROM service_order_items i
+           INNER JOIN service_orders o ON o.id = i.service_order_id
+           WHERE o.created_at >= ? AND o.order_status <> 'CANCELLED'
+           GROUP BY i.service_name_snapshot
+           ORDER BY order_count DESC, revenue DESC
+           LIMIT 5`,
+          [rangeStart],
+        ),
+        this.db.queryRows<RowDataPacket[]>(
+          `SELECT i.product_name_snapshot AS product_name,
+                  i.sku_snapshot AS sku,
+                  COALESCE(SUM(i.quantity), 0) AS qty_sold,
+                  COALESCE(SUM(i.line_total), 0) AS revenue
+           FROM product_order_items i
+           INNER JOIN product_orders o ON o.id = i.product_order_id
+           WHERE o.created_at >= ? AND o.order_status <> 'CANCELLED'
+           GROUP BY i.product_name_snapshot, i.sku_snapshot
+           ORDER BY qty_sold DESC, revenue DESC
+           LIMIT 5`,
+          [rangeStart],
+        ),
+        this.db.queryRows<RowDataPacket[]>(
+          `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS cnt
+           FROM service_orders
+           WHERE created_at >= ?
+           GROUP BY DATE_FORMAT(created_at, '%Y-%m-%d')
+           ORDER BY day ASC`,
+          [rangeStart],
+        ),
+        this.db.queryRows<RowDataPacket[]>(
+          `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS cnt
+           FROM product_orders
+           WHERE created_at >= ?
+           GROUP BY DATE_FORMAT(created_at, '%Y-%m-%d')
+           ORDER BY day ASC`,
+          [rangeStart],
+        ),
+      ]);
+
+    const svcByStatus: Record<string, number> = {};
+    let svcTotal = 0;
+    for (const r of svcStatusRows) {
+      const st = String(r.order_status);
+      const cnt = Number(r.cnt);
+      svcByStatus[st] = cnt;
+      svcTotal += cnt;
+    }
+
+    const awaitingAssignment = (svcByStatus.PENDING ?? 0) + (svcByStatus.CONFIRMED ?? 0);
+    const inProgress = svcByStatus.IN_PROGRESS ?? 0;
+    const completed = svcByStatus.COMPLETED ?? 0;
+    const completionRate = svcTotal > 0 ? Math.round((completed / svcTotal) * 1000) / 10 : 0;
+
+    const prodByStatus: Record<string, number> = {};
+    let prodTotal = 0;
+    for (const r of prodStatusRows) {
+      const st = String(r.order_status);
+      const cnt = Number(r.cnt);
+      prodByStatus[st] = cnt;
+      prodTotal += cnt;
+    }
+
+    const dailyMap = new Map<
+      string,
+      { date: string; serviceCount: number; productCount: number }
+    >();
+    for (const r of svcDailyRows) {
+      const day = String(r.day);
+      dailyMap.set(day, { date: day, serviceCount: Number(r.cnt), productCount: 0 });
+    }
+    for (const r of prodDailyRows) {
+      const day = String(r.day);
+      const existing = dailyMap.get(day) ?? { date: day, serviceCount: 0, productCount: 0 };
+      existing.productCount = Number(r.cnt);
+      dailyMap.set(day, existing);
+    }
+
+    return {
+      serviceOrders: {
+        total: svcTotal,
+        awaitingAssignment,
+        inProgress,
+        completed,
+        completionRate,
+        byStatus: svcByStatus,
+        topServices: topSvcRows.map((r) => ({
+          serviceName: String(r.service_name),
+          orderCount: Number(r.order_count),
+          revenue: Number(r.revenue).toFixed(2),
+        })),
+      },
+      productOrders: {
+        total: prodTotal,
+        byStatus: prodByStatus,
+        topProducts: topProdRows.map((r) => ({
+          productName: String(r.product_name),
+          sku: String(r.sku),
+          quantitySold: Number(r.qty_sold),
+          revenue: Number(r.revenue).toFixed(2),
+        })),
+      },
+      dailyOrders: [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    };
+  }
 }

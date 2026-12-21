@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { ProductOrderDto, ServiceOrderDto } from '@cleanhome/contracts';
+import { StatusBadge } from '@cleanhome/ui';
 import { ProtectedRoute } from '@/components/auth/protected-route';
 import { ErrorState, Loading, PageContainer, SectionHeading } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
@@ -95,7 +96,7 @@ function DashboardContent() {
                       <strong>{order.orderCode}</strong>
                       <div className="ch-muted-note">
                         {new Date(order.scheduledStartAt).toLocaleDateString('vi-VN')} -{' '}
-                        {order.orderStatus}
+                        <StatusBadge status={order.orderStatus} />
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
@@ -129,7 +130,7 @@ function DashboardContent() {
                       <strong>{order.orderCode}</strong>
                       <div className="ch-muted-note">
                         {new Date(order.createdAt).toLocaleDateString('vi-VN')} -{' '}
-                        {order.orderStatus}
+                        <StatusBadge status={order.orderStatus} />
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>

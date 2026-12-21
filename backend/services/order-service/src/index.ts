@@ -11,12 +11,14 @@ import {
 import { OrderUpstreamClients } from './clients.js';
 import { type OrderServiceConfig, readOrderServiceConfig } from './config.js';
 import { createOrderDatabase } from './database.js';
+import { OrderInventoryClient } from './inventory-client.js';
 import { OrderRepository } from './repository.js';
 import { createOrderRouter } from './routes.js';
 import { OrderService } from './service.js';
 
 export { ORDER_OWNED_TABLES, createOrderDatabase } from './database.js';
 export { readOrderServiceConfig } from './config.js';
+export { OrderInventoryClient } from './inventory-client.js';
 export { OrderRepository } from './repository.js';
 export { OrderService } from './service.js';
 
@@ -38,7 +40,8 @@ export function createOrderServiceApp(
   };
   const repository = new OrderRepository(database);
   const clients = new OrderUpstreamClients(config);
-  const service = new OrderService(repository, clients);
+  const inventoryClient = new OrderInventoryClient(config);
+  const service = new OrderService(repository, clients, inventoryClient);
 
   return createMicroserviceApp({
     service: 'order-service',

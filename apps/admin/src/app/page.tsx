@@ -1,21 +1,18 @@
-import { PortalFoundationShell } from '@cleanhome/ui';
-import { adminAppEnv } from '@/config/env';
+'use client';
 
-const PLANNED_MODULES = [
-  'Dashboard tổng quan đơn dịch vụ, đơn sản phẩm & doanh thu theo mảng',
-  'Quản lý khách hàng, nhân viên, danh mục dịch vụ & danh mục sản phẩm',
-  'Điều phối đơn dịch vụ & xử lý/giao nhận đơn mua sản phẩm riêng biệt',
-  'Quản lý tồn kho (nhập/xuất/giữ chỗ) & đối soát thanh toán (CASH, BANK TRANSFER, VNPAY)',
-] as const;
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { useAdminAuth } from '@/context/auth-context';
 
 export default function AdminHomePage() {
-  return (
-    <PortalFoundationShell
-      portalName="Admin"
-      title="Phân hệ Quản trị — Điều hành Dịch vụ, Sản phẩm, Kho & Thanh toán"
-      subtitle="Bộ khung ứng dụng Admin (Next.js + React + TypeScript) đã khởi tạo độc lập tại cổng 3003, tách biệt rõ quản trị Dịch vụ và Sản phẩm."
-      gatewayUrl={adminAppEnv.apiGatewayUrl}
-      plannedModules={PLANNED_MODULES}
-    />
-  );
+  const router = useRouter();
+  const { isAuthenticated, loading } = useAdminAuth();
+
+  useEffect(() => {
+    if (!loading) {
+      router.replace(isAuthenticated ? '/dashboard' : '/login');
+    }
+  }, [isAuthenticated, loading, router]);
+
+  return <div className="ch-admin-loading">Đang chuyển hướng...</div>;
 }

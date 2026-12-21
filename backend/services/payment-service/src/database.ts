@@ -6,6 +6,8 @@ export const PAYMENT_OWNED_TABLES = [
   'payment_transactions',
   'payment_callbacks',
   'payment_reconciliations',
+  'payment_status_history',
+  'payment_refunds',
 ] as const;
 
 export function createPaymentDatabase(): IsolatedMysqlDatabase {

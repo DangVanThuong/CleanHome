@@ -8,6 +8,7 @@ import type {
 } from '@cleanhome/contracts';
 import { AppHttpError } from '@cleanhome/shared';
 import type { OrderUpstreamClients } from './clients.js';
+import type { OrderInventoryClient } from './inventory-client.js';
 import type { OrderRepository } from './repository.js';
 import type {
   CreateProductOrderInput,
@@ -18,10 +19,16 @@ import type {
 export class OrderService {
   private readonly repository: OrderRepository;
   private readonly clients: OrderUpstreamClients;
+  private readonly inventoryClient?: OrderInventoryClient;
 
-  constructor(repository: OrderRepository, clients: OrderUpstreamClients) {
+  constructor(
+    repository: OrderRepository,
+    clients: OrderUpstreamClients,
+    inventoryClient?: OrderInventoryClient,
+  ) {
     this.repository = repository;
     this.clients = clients;
+    this.inventoryClient = inventoryClient;
   }
 
   public async createServiceOrder(
@@ -322,29 +329,128 @@ export class OrderService {
       };
     });
 
-    return this.repository.createProductOrder({
-      customerId: principal.userId,
-      idempotencyKey,
-      subtotalAmount: subtotal.toFixed(2),
-      shippingFee: '0.00',
-      discountAmount: '0.00',
-      totalAmount: subtotal.toFixed(2),
-      currency,
-      paymentMethod: input.paymentMethod,
-      customerNote: input.customerNote,
-      items: orderItems,
-      address: {
-        sourceAddressId: address.id,
-        recipientName: address.recipientName,
-        recipientPhone: address.phone,
-        provinceName: address.province,
-        districtName: address.district,
-        wardName: address.ward,
-        streetAddress: address.streetAddress,
-        fullAddress: address.fullAddress,
-        deliveryNote: address.note,
-      },
-    });
+    const acquiredReservations: Array<{
+      reservationId: number;
+      reservationCode: string;
+      sku: string;
+      quantity: number;
+      status: 'RESERVED' | 'COMMITTED' | 'RELEASED' | 'EXPIRED';
+      idempotencyKey: string;
+    }> = [];
+
+    if (this.inventoryClient?.isEnabled()) {
+      const tempOrderId = Date.now();
+      try {
+        for (const item of orderItems) {
+          const resvIdemKey = `${idempotencyKey}:${item.skuSnapshot}`.slice(0, 80);
+          const reserved = await this.inventoryClient.reserveStock({
+            sku: item.skuSnapshot,
+            quantity: item.quantity,
+            productOrderId: tempOrderId,
+            productOrderCode: `PDO-PRE-${tempOrderId}`.slice(0, 32),
+            customerId: principal.userId,
+            idempotencyKey: resvIdemKey,
+          });
+          acquiredReservations.push({
+            reservationId: reserved.id,
+            reservationCode: reserved.reservationCode,
+            sku: reserved.sku,
+            quantity: reserved.quantity,
+            status: reserved.status,
+            idempotencyKey: resvIdemKey,
+          });
+        }
+      } catch (err) {
+        await this.compensateReservations(acquiredReservations, null, 'Reservation saga failed');
+        throw err;
+      }
+    }
+
+    try {
+      return await this.repository.createProductOrder({
+        customerId: principal.userId,
+        idempotencyKey,
+        subtotalAmount: subtotal.toFixed(2),
+        shippingFee: '0.00',
+        discountAmount: '0.00',
+        totalAmount: subtotal.toFixed(2),
+        currency,
+        paymentMethod: input.paymentMethod,
+        customerNote: input.customerNote,
+        items: orderItems,
+        address: {
+          sourceAddressId: address.id,
+          recipientName: address.recipientName,
+          recipientPhone: address.phone,
+          provinceName: address.province,
+          districtName: address.district,
+          wardName: address.ward,
+          streetAddress: address.streetAddress,
+          fullAddress: address.fullAddress,
+          deliveryNote: address.note,
+        },
+        reservations: acquiredReservations,
+      });
+    } catch (err) {
+      await this.compensateReservations(
+        acquiredReservations,
+        null,
+        'Order persistence failed after reservation',
+      );
+      throw err;
+    }
+  }
+
+  private async compensateReservations(
+    reservations: Array<{ reservationId: number }>,
+    productOrderId: number | null,
+    reason: string,
+  ): Promise<void> {
+    if (!this.inventoryClient?.isEnabled() || reservations.length === 0) return;
+
+    for (const resv of reservations) {
+      try {
+        await this.inventoryClient.releaseReservation(resv.reservationId, reason);
+        await this.repository.updateProductOrderReservationStatus(resv.reservationId, 'RELEASED');
+      } catch (releaseErr) {
+        const msg = releaseErr instanceof Error ? releaseErr.message : String(releaseErr);
+        await this.repository.recordIntegrationTask({
+          taskType: 'RELEASE_RESERVATION',
+          productOrderId,
+          reservationId: resv.reservationId,
+          reason,
+          lastError: msg,
+        });
+      }
+    }
+  }
+
+  public async reconcilePendingIntegrationTasks(): Promise<{
+    processed: number;
+    completed: number;
+    failed: number;
+  }> {
+    if (!this.inventoryClient?.isEnabled()) {
+      return { processed: 0, completed: 0, failed: 0 };
+    }
+    const tasks = await this.repository.listPendingIntegrationTasks();
+    let completed = 0;
+    let failed = 0;
+
+    for (const task of tasks) {
+      if (task.taskType !== 'RELEASE_RESERVATION') continue;
+      try {
+        await this.inventoryClient.releaseReservation(task.reservationId, task.reason);
+        await this.repository.updateProductOrderReservationStatus(task.reservationId, 'RELEASED');
+        await this.repository.markIntegrationTaskResult(task.id, 'COMPLETED', null);
+        completed += 1;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        await this.repository.markIntegrationTaskResult(task.id, 'PENDING', msg);
+        failed += 1;
+      }
+    }
+    return { processed: tasks.length, completed, failed };
   }
 
   public listMyProductOrders(
@@ -361,11 +467,50 @@ export class OrderService {
     return this.repository.getProductOrderById(orderId, principal.userId);
   }
 
-  public cancelMyProductOrder(
+  public async cancelMyProductOrder(
     principal: AuthenticatedPrincipal,
     orderId: number,
     reason: string | null,
   ): Promise<ProductOrderDto> {
+    if (this.inventoryClient?.isEnabled()) {
+      const links = await this.repository.getProductOrderReservations(orderId);
+      const existing = await this.repository.getProductOrderById(orderId, principal.userId);
+      if (existing.orderStatus === 'PENDING' || existing.orderStatus === 'CONFIRMED') {
+        for (const link of links) {
+          if (link.status === 'COMMITTED') {
+            throw new AppHttpError(
+              409,
+              'INVALID_RESERVATION_STATE',
+              'Cannot cancel order with already COMMITTED inventory reservation.',
+            );
+          }
+          if (link.status === 'RESERVED') {
+            try {
+              await this.inventoryClient.releaseReservation(
+                link.reservationId,
+                reason ?? 'Cancelled by customer',
+              );
+              await this.repository.updateProductOrderReservationStatus(
+                link.reservationId,
+                'RELEASED',
+              );
+            } catch (err) {
+              if (err instanceof AppHttpError && err.code === 'INVALID_RESERVATION_STATE') {
+                throw err;
+              }
+              const msg = err instanceof Error ? err.message : String(err);
+              await this.repository.recordIntegrationTask({
+                taskType: 'RELEASE_RESERVATION',
+                productOrderId: orderId,
+                reservationId: link.reservationId,
+                reason: reason ?? 'Cancelled by customer',
+                lastError: msg,
+              });
+            }
+          }
+        }
+      }
+    }
     return this.repository.cancelProductOrder(orderId, principal.userId, reason);
   }
 
@@ -375,17 +520,64 @@ export class OrderService {
     return this.repository.listProductOrders(query);
   }
 
-  public updateProductOrderStatusByAdmin(
+  public async updateProductOrderStatusByAdmin(
     principal: AuthenticatedPrincipal,
     orderId: number,
     status: ProductOrderStatus,
     reason: string | null,
   ): Promise<ProductOrderDto> {
+    if (this.inventoryClient?.isEnabled()) {
+      const links = await this.repository.getProductOrderReservations(orderId);
+      if (status === 'CONFIRMED') {
+        for (const link of links) {
+          if (link.status === 'RESERVED') {
+            await this.inventoryClient.commitReservation(link.reservationId);
+            await this.repository.updateProductOrderReservationStatus(
+              link.reservationId,
+              'COMMITTED',
+            );
+          } else if (link.status === 'EXPIRED' || link.status === 'RELEASED') {
+            throw new AppHttpError(
+              409,
+              'INVALID_RESERVATION_STATE',
+              `Cannot confirm order because reservation #${link.reservationId} is "${link.status}".`,
+            );
+          }
+        }
+      } else if (status === 'CANCELLED') {
+        for (const link of links) {
+          if (link.status === 'COMMITTED') {
+            throw new AppHttpError(
+              409,
+              'INVALID_RESERVATION_STATE',
+              'Cannot cancel order with already COMMITTED inventory reservation.',
+            );
+          }
+          if (link.status === 'RESERVED') {
+            await this.inventoryClient.releaseReservation(
+              link.reservationId,
+              reason ?? 'Cancelled by ADMIN',
+            );
+            await this.repository.updateProductOrderReservationStatus(
+              link.reservationId,
+              'RELEASED',
+            );
+          }
+        }
+      }
+    }
     return this.repository.updateProductOrderStatusByAdmin(
       orderId,
       status,
       principal.userId,
       reason,
     );
+  }
+  public syncOrderPaymentStatus(
+    orderType: 'SERVICE_ORDER' | 'PRODUCT_ORDER',
+    orderId: number,
+    paymentStatus: 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED',
+  ): Promise<void> {
+    return this.repository.updateOrderPaymentStatus(orderType, orderId, paymentStatus);
   }
 }

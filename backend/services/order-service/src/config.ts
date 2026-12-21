@@ -5,6 +5,8 @@ export interface OrderServiceConfig {
   userServiceUrl: string;
   catalogServiceUrl: string;
   productServiceUrl: string;
+  inventoryServiceUrl: string;
+  enableInventoryIntegration: boolean;
 }
 
 export function readOrderServiceConfig(): OrderServiceConfig {
@@ -19,5 +21,10 @@ export function readOrderServiceConfig(): OrderServiceConfig {
       /\/+$/,
       '',
     ),
+    inventoryServiceUrl: readStringEnv('INVENTORY_SERVICE_URL', 'http://localhost:4007').replace(
+      /\/+$/,
+      '',
+    ),
+    enableInventoryIntegration: true,
   };
 }

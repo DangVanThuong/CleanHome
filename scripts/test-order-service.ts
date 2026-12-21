@@ -113,6 +113,7 @@ test('Order Service & API Gateway E2E Suite (Service Orders, Product Orders, Ide
       userServiceUrl: userBaseUrl,
       catalogServiceUrl: catalogBaseUrl,
       productServiceUrl: productBaseUrl,
+      enableInventoryIntegration: false,
     },
   }).listen(0);
   const orderBaseUrl = `http://127.0.0.1:${(orderServer.address() as AddressInfo).port}`;

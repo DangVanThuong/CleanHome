@@ -9,11 +9,28 @@ export interface InternalServiceAuthConfig {
   audience: string;
 }
 
+function resolveInternalServiceSecret(): string {
+  const internalSecret = process.env.INTERNAL_SERVICE_SECRET?.trim() ?? '';
+  const isProd = (process.env.NODE_ENV ?? 'development') === 'production';
+  if (isProd) {
+    if (internalSecret.length < 32 || internalSecret.startsWith('replace_with_')) {
+      throw new Error(
+        'INTERNAL_SERVICE_SECRET must be configured with at least 32 characters in production.',
+      );
+    }
+    const jwtAccessSecret = readStringEnv('JWT_ACCESS_SECRET');
+    if (internalSecret === jwtAccessSecret) {
+      throw new Error(
+        'INTERNAL_SERVICE_SECRET must be distinct from JWT_ACCESS_SECRET in production.',
+      );
+    }
+    return internalSecret;
+  }
+  return internalSecret.length >= 32 ? internalSecret : readStringEnv('JWT_ACCESS_SECRET');
+}
+
 export function readInternalServiceAuthConfig(): InternalServiceAuthConfig {
-  const secret =
-    process.env.INTERNAL_SERVICE_SECRET && process.env.INTERNAL_SERVICE_SECRET.length >= 32
-      ? process.env.INTERNAL_SERVICE_SECRET
-      : readStringEnv('JWT_ACCESS_SECRET');
+  const secret = resolveInternalServiceSecret();
   return {
     secret,
     issuer: 'cleanhome-internal-service',

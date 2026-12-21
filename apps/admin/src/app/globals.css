@@ -1,19 +1,378 @@
-*,
-*::before,
-*::after {
+:root {
+  --ch-navy: #102a43;
+  --ch-blue: #1769aa;
+  --ch-blue-hover: #104c80;
+  --ch-blue-light: #eaf4fc;
+  --ch-bg: #f6f8fb;
+  --ch-surface: #ffffff;
+  --ch-border: #e2e8f0;
+  --ch-text: #172b4d;
+  --ch-muted: #64748b;
+  --ch-success: #16a36a;
+  --ch-warning: #e9a23b;
+  --ch-danger: #dc4545;
+}
+
+* {
   box-sizing: border-box;
 }
 
-html,
 body {
   margin: 0;
-  padding: 0;
-  font-family:
-    'Be Vietnam Pro',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
+  background: var(--ch-bg);
+  color: var(--ch-text);
+  font-family: inherit;
+}
+
+.ch-admin-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 960px) {
+  .ch-admin-layout {
+    flex-direction: row;
+  }
+}
+
+.ch-admin-sidebar {
+  width: 100%;
+  background: var(--ch-navy);
+  color: #fff;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (min-width: 960px) {
+  .ch-admin-sidebar {
+    width: 240px;
+    min-height: 100vh;
+    flex-shrink: 0;
+  }
+}
+
+.ch-admin-brand {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+  margin-bottom: 12px;
+}
+
+.ch-admin-nav {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+@media (min-width: 960px) {
+  .ch-admin-nav {
+    flex-direction: column;
+  }
+}
+
+.ch-admin-nav a {
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.ch-admin-nav a.is-active,
+.ch-admin-nav a:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.ch-admin-content-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ch-admin-header {
+  background: #fff;
+  border-bottom: 1px solid var(--ch-border);
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.ch-admin-main {
+  padding: 20px;
+  flex: 1;
+}
+
+.ch-card {
+  background: var(--ch-surface);
+  border: 1px solid var(--ch-border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.ch-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+@media (min-width: 960px) {
+  .ch-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ch-stat-card {
+  background: #fff;
+  border: 1px solid var(--ch-border);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.ch-stat-label {
+  font-size: 12px;
+  color: var(--ch-muted);
+}
+
+.ch-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ch-navy);
+  margin-top: 4px;
+}
+
+.ch-table-wrap {
+  overflow-x: auto;
+}
+
+.ch-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.ch-table th,
+.ch-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ch-border);
+}
+
+.ch-table th {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--ch-muted);
+  background: #f8fafc;
+}
+
+.ch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ch-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ch-btn-primary {
+  background: var(--ch-blue);
+  color: #fff;
+}
+
+.ch-btn-secondary {
+  background: #fff;
+  color: var(--ch-navy);
+  border-color: var(--ch-border);
+}
+
+.ch-btn-danger {
+  background: var(--ch-danger);
+  color: #fff;
+}
+
+.ch-input,
+.ch-select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--ch-border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  background: #fff;
+}
+
+.ch-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #eff6ff;
+  color: var(--ch-blue);
+}
+
+.ch-alert-error {
+  padding: 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.ch-alert-success {
+  padding: 12px;
+  border-radius: 8px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.ch-admin-loading {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--ch-muted);
+}
+
+.ch-muted {
+  color: var(--ch-muted);
+  font-size: 13px;
+}
+
+/* UI/UX Design Polish — Professional SaaS Dashboard */
+.ch-admin-sidebar {
+  box-shadow: 2px 0 10px rgba(15, 23, 42, 0.08);
+}
+
+.ch-admin-nav a {
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+  border-left: 3px solid transparent;
+}
+
+.ch-admin-nav a.is-active {
+  background: rgba(29, 78, 216, 0.26);
+  border-left-color: #60a5fa;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.ch-admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+}
+
+.ch-card,
+.ch-stat-card {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 1px 3px rgba(15, 23, 42, 0.04);
+  transition:
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.ch-stat-card {
+  border-top: 3px solid var(--ch-blue);
+}
+
+.ch-stat-card:hover {
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+}
+
+.ch-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.ch-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.ch-btn {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+}
+
+.ch-btn-primary:hover:not(:disabled) {
+  background: var(--ch-blue-hover);
+}
+
+.ch-btn-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.ch-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ch-btn:focus-visible,
+.ch-input:focus-visible,
+.ch-select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.22);
+}
+
+.ch-badge {
+  letter-spacing: 0.01em;
+}
+
+/* CleanHome 2.0 Complete Redesign — SaaS Badges & Reduced Motion */
+.ch-admin-nav a.is-active {
+  background: rgba(23, 105, 170, 0.34);
+  border-left-color: #7cc4fa;
+}
+
+.ch-badge-success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ch-badge-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.ch-badge-danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

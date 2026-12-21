@@ -188,7 +188,7 @@ test('1. Database Schemas, Tables, PKs, Intra-Schema FKs, Indexes, Uniques & Mig
     }
   }
 
-  assert.equal(totalDomainTables, 51, 'Expected 51 domain tables across 8 isolated schemas');
+  assert.equal(totalDomainTables, 55, 'Expected 55 domain tables across 8 isolated schemas');
 });
 
 test('2. Security Invariants: Hashed Passwords in Auth & Zero Password Columns in User Service', async () => {

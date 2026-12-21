@@ -1,6 +1,13 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import jwt from 'jsonwebtoken';
 import type { ApiSuccessEnvelope, AuthenticatedPrincipal } from '@cleanhome/contracts';
-import { AppHttpError, type JwtAuthConfig, requireJwtAuth, requireRoles } from '@cleanhome/shared';
+import {
+  AppHttpError,
+  type JwtAuthConfig,
+  readStringEnv,
+  requireJwtAuth,
+  requireRoles,
+} from '@cleanhome/shared';
 import type { OrderService } from './service.js';
 import {
   parsePositiveId,
@@ -33,6 +40,66 @@ function sendData<T>(
 
 export function createOrderRouter(service: OrderService, jwtConfig?: JwtAuthConfig): Router {
   const router = Router();
+
+  // Internal service-to-service payment status sync (before user JWT middleware)
+  router.patch(
+    '/internal/:orderType/:id/payment-status',
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const rawToken = req.header('x-internal-service-token') || '';
+        const internalSecret = process.env.INTERNAL_SERVICE_SECRET?.trim() ?? '';
+        const isProd = (process.env.NODE_ENV ?? 'development') === 'production';
+        let secret: string;
+        if (isProd) {
+          if (internalSecret.length < 32 || internalSecret.startsWith('replace_with_')) {
+            throw new Error(
+              'INTERNAL_SERVICE_SECRET must be configured with at least 32 characters in production.',
+            );
+          }
+          const jwtAccessSecret = readStringEnv('JWT_ACCESS_SECRET');
+          if (internalSecret === jwtAccessSecret) {
+            throw new Error(
+              'INTERNAL_SERVICE_SECRET must be distinct from JWT_ACCESS_SECRET in production.',
+            );
+          }
+          secret = internalSecret;
+        } else {
+          secret =
+            internalSecret.length >= 32 ? internalSecret : readStringEnv('JWT_ACCESS_SECRET');
+        }
+        let decoded: unknown;
+        try {
+          decoded = jwt.verify(rawToken, secret, {
+            algorithms: ['HS256'],
+            issuer: 'cleanhome-internal-service',
+            audience: 'cleanhome-order-internal',
+          });
+        } catch {
+          throw new AppHttpError(403, 'FORBIDDEN_INTERNAL_ENDPOINT', 'Invalid internal token.');
+        }
+        if (
+          typeof decoded !== 'object' ||
+          decoded === null ||
+          (decoded as Record<string, unknown>).typ !== 'internal_service'
+        ) {
+          throw new AppHttpError(403, 'FORBIDDEN_INTERNAL_ENDPOINT', 'Invalid internal token.');
+        }
+        const orderType = req.params.orderType;
+        if (orderType !== 'SERVICE_ORDER' && orderType !== 'PRODUCT_ORDER') {
+          throw new AppHttpError(400, 'VALIDATION_ERROR', 'Invalid orderType.');
+        }
+        const orderId = parsePositiveId(req.params.id, 'id');
+        const paymentStatus = req.body?.paymentStatus;
+        if (!['UNPAID', 'PENDING', 'PAID', 'FAILED', 'CANCELLED'].includes(paymentStatus)) {
+          throw new AppHttpError(400, 'VALIDATION_ERROR', 'Invalid paymentStatus.');
+        }
+        await service.syncOrderPaymentStatus(orderType, orderId, paymentStatus);
+        sendData(res, 200, { updated: true });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   // All Order Service endpoints require a valid JWT Access Token
   router.use(requireJwtAuth(jwtConfig));

@@ -583,3 +583,57 @@ export interface GatewayDownstreamStatus {
 export interface GatewayAggregatedHealthPayload extends ServiceHealthPayload {
   downstream: GatewayDownstreamStatus[];
 }
+
+export type PaymentLifecycleStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'SUCCESS'
+  | 'FAILED'
+  | 'CANCELLED'
+  | 'EXPIRED'
+  | 'REFUNDED'
+  | 'PARTIALLY_REFUNDED';
+
+export interface PaymentRefundDto {
+  id: number;
+  refundCode: string;
+  paymentId: number;
+  amount: string;
+  reason: string;
+  status: 'SUCCEEDED' | 'FAILED';
+  refundedByUserId: number;
+  createdAt: string;
+}
+
+export interface BankTransferInstructionDto {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  reference: string;
+  content: string;
+  amount: string;
+  expiresAt: string | null;
+}
+
+export interface PaymentDto {
+  id: number;
+  paymentCode: string;
+  idempotencyKey: string;
+  orderType: 'SERVICE_ORDER' | 'PRODUCT_ORDER';
+  orderId: number;
+  orderCode: string;
+  customerId: number;
+  methodCode: PaymentMethodCode;
+  amount: string;
+  paidAmount: string;
+  refundedAmount: string;
+  status: PaymentLifecycleStatus;
+  transactionRef: string | null;
+  paymentUrl?: string | null;
+  bankTransfer?: BankTransferInstructionDto | null;
+  paidAt: string | null;
+  confirmedByUserId: number | null;
+  refunds?: PaymentRefundDto[];
+  createdAt: string;
+  updatedAt: string;
+}

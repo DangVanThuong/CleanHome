@@ -10,6 +10,8 @@ export const ORDER_OWNED_TABLES = [
   'product_order_items',
   'product_order_addresses',
   'product_order_status_history',
+  'product_order_inventory_reservations',
+  'order_integration_tasks',
 ] as const;
 
 export function createOrderDatabase(): IsolatedMysqlDatabase {

@@ -223,6 +223,14 @@ export interface CreateProductOrderRecord {
     lineTotal: string;
   }>;
   address: ProductOrderAddressDto;
+  reservations?: Array<{
+    reservationId: number;
+    reservationCode: string;
+    sku: string;
+    quantity: number;
+    status: 'RESERVED' | 'COMMITTED' | 'RELEASED' | 'EXPIRED';
+    idempotencyKey: string;
+  }>;
 }
 
 export class OrderRepository {
@@ -847,6 +855,26 @@ export class OrderRepository {
           [orderId, record.customerId],
         );
 
+        if (record.reservations && record.reservations.length > 0) {
+          for (const resv of record.reservations) {
+            await conn.execute(
+              `INSERT INTO product_order_inventory_reservations (
+                 product_order_id, reservation_id, reservation_code, sku, quantity, status, idempotency_key
+               )
+               VALUES (?, ?, ?, ?, ?, ?, ?)`,
+              [
+                orderId,
+                resv.reservationId,
+                resv.reservationCode,
+                resv.sku,
+                resv.quantity,
+                resv.status,
+                resv.idempotencyKey,
+              ],
+            );
+          }
+        }
+
         const [orderRows] = await conn.execute<ProductOrderRow[]>(
           'SELECT * FROM product_orders WHERE id = ? LIMIT 1',
           [orderId],
@@ -1031,5 +1059,123 @@ export class OrderRepository {
       );
       return this.loadProductOrderDetails(conn, updatedRows[0], true);
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Inventory Reservation Links & Integration Reconciliation Tasks
+  // ---------------------------------------------------------------------------
+
+  public async getProductOrderReservations(productOrderId: number): Promise<
+    Array<{
+      id: number;
+      productOrderId: number;
+      reservationId: number;
+      reservationCode: string;
+      sku: string;
+      quantity: number;
+      status: 'RESERVED' | 'COMMITTED' | 'RELEASED' | 'EXPIRED';
+      idempotencyKey: string;
+    }>
+  > {
+    const rows = await this.db.queryRows<RowDataPacket[]>(
+      `SELECT id, product_order_id, reservation_id, reservation_code, sku, quantity, status, idempotency_key
+       FROM product_order_inventory_reservations
+       WHERE product_order_id = ?
+       ORDER BY id ASC`,
+      [productOrderId],
+    );
+    return rows.map((r) => ({
+      id: Number(r.id),
+      productOrderId: Number(r.product_order_id),
+      reservationId: Number(r.reservation_id),
+      reservationCode: String(r.reservation_code),
+      sku: String(r.sku),
+      quantity: Number(r.quantity),
+      status: String(r.status) as 'RESERVED' | 'COMMITTED' | 'RELEASED' | 'EXPIRED',
+      idempotencyKey: String(r.idempotency_key),
+    }));
+  }
+
+  public async updateProductOrderReservationStatus(
+    reservationId: number,
+    status: 'RESERVED' | 'COMMITTED' | 'RELEASED' | 'EXPIRED',
+  ): Promise<void> {
+    await this.db.executeMutation(
+      'UPDATE product_order_inventory_reservations SET status = ? WHERE reservation_id = ?',
+      [status, reservationId],
+    );
+  }
+
+  public async recordIntegrationTask(params: {
+    taskType: 'RELEASE_RESERVATION';
+    productOrderId: number | null;
+    reservationId: number;
+    reason: string;
+    lastError: string | null;
+  }): Promise<number> {
+    const res = await this.db.executeMutation(
+      `INSERT INTO order_integration_tasks (task_type, product_order_id, reservation_id, reason, status, attempts, last_error)
+       VALUES (?, ?, ?, ?, 'PENDING', 0, ?)`,
+      [
+        params.taskType,
+        params.productOrderId,
+        params.reservationId,
+        params.reason,
+        params.lastError,
+      ],
+    );
+    return res.insertId;
+  }
+
+  public async listPendingIntegrationTasks(): Promise<
+    Array<{
+      id: number;
+      taskType: string;
+      productOrderId: number | null;
+      reservationId: number;
+      reason: string;
+      attempts: number;
+    }>
+  > {
+    const rows = await this.db.queryRows<RowDataPacket[]>(
+      `SELECT id, task_type, product_order_id, reservation_id, reason, attempts
+       FROM order_integration_tasks
+       WHERE status = 'PENDING'
+       ORDER BY id ASC
+       LIMIT 100`,
+    );
+    return rows.map((r) => ({
+      id: Number(r.id),
+      taskType: String(r.task_type),
+      productOrderId: r.product_order_id === null ? null : Number(r.product_order_id),
+      reservationId: Number(r.reservation_id),
+      reason: String(r.reason),
+      attempts: Number(r.attempts),
+    }));
+  }
+
+  public async markIntegrationTaskResult(
+    taskId: number,
+    status: 'PENDING' | 'COMPLETED' | 'FAILED',
+    lastError: string | null,
+  ): Promise<void> {
+    await this.db.executeMutation(
+      `UPDATE order_integration_tasks
+       SET status = ?, attempts = attempts + 1, last_error = ?
+       WHERE id = ?`,
+      [status, lastError ? lastError.slice(0, 500) : null, taskId],
+    );
+  }
+
+  public async updateOrderPaymentStatus(
+    orderType: 'SERVICE_ORDER' | 'PRODUCT_ORDER',
+    orderId: number,
+    paymentStatus: OrderPaymentStatus,
+  ): Promise<void> {
+    const table = orderType === 'SERVICE_ORDER' ? 'service_orders' : 'product_orders';
+    await this.db.executeMutation(`UPDATE ${table} SET payment_status = ? WHERE id = ?`, [
+      paymentStatus,
+      orderId,
+    ]);
   }
 }

@@ -11,6 +11,7 @@ import { createCatalogGatewayRouter } from './catalog-proxy.js';
 import { type ApiGatewayConfig, getGatewayConfig } from './config.js';
 import { createInventoryGatewayRouter } from './inventory-proxy.js';
 import { createOrderGatewayRouter } from './order-proxy.js';
+import { createPaymentGatewayRouter } from './payment-proxy.js';
 import { createProductGatewayRouter } from './product-proxy.js';
 import { createStaffGatewayRouter } from './staff-proxy.js';
 import { createUserGatewayRouter } from './user-proxy.js';
@@ -140,6 +141,14 @@ export function createGatewayApp(overrides: Partial<ApiGatewayConfig> = {}): Exp
         '/api/v1/inventory',
         createInventoryGatewayRouter({
           inventoryServiceUrl: config.inventoryServiceUrl,
+          jwtConfig: config.jwt,
+        }),
+      );
+
+      expressApp.use(
+        '/api/v1/payments',
+        createPaymentGatewayRouter({
+          paymentServiceUrl: config.paymentServiceUrl,
           jwtConfig: config.jwt,
         }),
       );

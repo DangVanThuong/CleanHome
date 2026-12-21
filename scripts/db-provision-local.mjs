@@ -60,7 +60,12 @@ function ensureLocalEnvFile() {
     }
   }
 
-  for (const secretKey of ['INTERNAL_SERVICE_TOKEN', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']) {
+  for (const secretKey of [
+    'INTERNAL_SERVICE_SECRET',
+    'INTERNAL_SERVICE_TOKEN',
+    'JWT_ACCESS_SECRET',
+    'JWT_REFRESH_SECRET',
+  ]) {
     const keyRegex = new RegExp(`^${secretKey}=(.*)$`, 'm');
     const existingVal = keyRegex.exec(envContent)?.[1]?.trim() ?? '';
     if (!existingVal || existingVal.startsWith('replace_with_')) {

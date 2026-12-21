@@ -24,6 +24,7 @@ export interface ApiGatewayConfig {
   orderServiceUrl: string;
   staffServiceUrl: string;
   inventoryServiceUrl: string;
+  paymentServiceUrl: string;
   jwt?: JwtAuthConfig;
   downstreamServices: DownstreamServiceTarget[];
 }
@@ -36,6 +37,7 @@ export function getGatewayConfig(): ApiGatewayConfig {
   const orderServiceUrl = readStringEnv('ORDER_SERVICE_URL', 'http://localhost:4005');
   const staffServiceUrl = readStringEnv('STAFF_SERVICE_URL', 'http://localhost:4006');
   const inventoryServiceUrl = readStringEnv('INVENTORY_SERVICE_URL', 'http://localhost:4007');
+  const paymentServiceUrl = readStringEnv('PAYMENT_SERVICE_URL', 'http://localhost:4008');
   let jwtConfig: JwtAuthConfig | undefined;
   try {
     jwtConfig = readJwtAuthConfig();
@@ -53,6 +55,7 @@ export function getGatewayConfig(): ApiGatewayConfig {
     orderServiceUrl,
     staffServiceUrl,
     inventoryServiceUrl,
+    paymentServiceUrl,
     jwt: jwtConfig,
     downstreamServices: [
       {
@@ -85,7 +88,7 @@ export function getGatewayConfig(): ApiGatewayConfig {
       },
       {
         service: 'payment-service',
-        baseUrl: readStringEnv('PAYMENT_SERVICE_URL', 'http://localhost:4008'),
+        baseUrl: paymentServiceUrl,
       },
     ],
   };

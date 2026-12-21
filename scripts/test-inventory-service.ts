@@ -425,54 +425,57 @@ test('Inventory Service & API Gateway E2E Suite (Stock In/Out/Adjust, Reservatio
       },
     );
 
-    await t.test('4. Expired reservations are auto-released (EXPIRED) and restore availability', async () => {
-      const before = await requestJson<ApiSuccessEnvelope<InventoryItemDto>>(
-        `${gatewayBase}/inventory/${sku}`,
-        { token: adminToken },
-      );
-      const reservedBefore = before.json.data.quantityReserved;
+    await t.test(
+      '4. Expired reservations are auto-released (EXPIRED) and restore availability',
+      async () => {
+        const before = await requestJson<ApiSuccessEnvelope<InventoryItemDto>>(
+          `${gatewayBase}/inventory/${sku}`,
+          { token: adminToken },
+        );
+        const reservedBefore = before.json.data.quantityReserved;
 
-      const r = await requestJson<ApiSuccessEnvelope<InventoryReservationDto>>(
-        `${invBaseUrl}/api/v1/inventory/internal/reservations`,
-        {
-          method: 'POST',
-          internalToken,
-          body: {
-            sku,
-            quantity: 1,
-            productOrderId: 9100,
-            productOrderCode: `PDO-9100-${runId}`,
-            customerId: 5,
-            idempotencyKey: `exp-${runId}`,
+        const r = await requestJson<ApiSuccessEnvelope<InventoryReservationDto>>(
+          `${invBaseUrl}/api/v1/inventory/internal/reservations`,
+          {
+            method: 'POST',
+            internalToken,
+            body: {
+              sku,
+              quantity: 1,
+              productOrderId: 9100,
+              productOrderCode: `PDO-9100-${runId}`,
+              customerId: 5,
+              idempotencyKey: `exp-${runId}`,
+            },
           },
-        },
-      );
-      assert.equal(r.status, 201);
-      await invDb.executeMutation(
-        'UPDATE stock_reservations SET expires_at = ? WHERE id = ?',
-        [new Date(Date.now() - 60_000), r.json.data.id],
-      );
+        );
+        assert.equal(r.status, 201);
+        await invDb.executeMutation('UPDATE stock_reservations SET expires_at = ? WHERE id = ?', [
+          new Date(Date.now() - 60_000),
+          r.json.data.id,
+        ]);
 
-      const list = await requestJson<ApiSuccessEnvelope<InventoryReservationDto[]>>(
-        `${invBaseUrl}/api/v1/inventory/internal/reservations/9100`,
-        { internalToken },
-      );
-      assert.equal(list.status, 200);
-      assert.equal(list.json.data[0].status, 'EXPIRED');
+        const list = await requestJson<ApiSuccessEnvelope<InventoryReservationDto[]>>(
+          `${invBaseUrl}/api/v1/inventory/internal/reservations/9100`,
+          { internalToken },
+        );
+        assert.equal(list.status, 200);
+        assert.equal(list.json.data[0].status, 'EXPIRED');
 
-      const after = await requestJson<ApiSuccessEnvelope<InventoryItemDto>>(
-        `${gatewayBase}/inventory/${sku}`,
-        { token: adminToken },
-      );
-      assert.equal(after.json.data.quantityReserved, reservedBefore);
+        const after = await requestJson<ApiSuccessEnvelope<InventoryItemDto>>(
+          `${gatewayBase}/inventory/${sku}`,
+          { token: adminToken },
+        );
+        assert.equal(after.json.data.quantityReserved, reservedBefore);
 
-      // Committing an EXPIRED reservation is rejected
-      const commitExpired = await requestJson<ApiErrorEnvelope>(
-        `${invBaseUrl}/api/v1/inventory/internal/reservations/${r.json.data.id}/commit`,
-        { method: 'POST', internalToken },
-      );
-      assert.equal(commitExpired.status, 409);
-    });
+        // Committing an EXPIRED reservation is rejected
+        const commitExpired = await requestJson<ApiErrorEnvelope>(
+          `${invBaseUrl}/api/v1/inventory/internal/reservations/${r.json.data.id}/commit`,
+          { method: 'POST', internalToken },
+        );
+        assert.equal(commitExpired.status, 409);
+      },
+    );
   } finally {
     const itemRows = await invDb.queryRows<RowDataPacket[]>(
       'SELECT id FROM inventory_items WHERE sku = ?',

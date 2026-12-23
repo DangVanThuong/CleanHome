@@ -885,39 +885,39 @@ body {
 
 /* === CleanHome 2.0 Master Redesign — Ivory / Forest / Sage / Charcoal (Zero Gradients) === */
 :root {
-  --ch-ivory: #f8f8f3;
-  --ch-forest: #183f35;
-  --ch-forest-hover: #112e26;
-  --ch-sage: #dce8dc;
-  --ch-charcoal: #242a27;
-  --ch-accent: #c95b3c;
-  --ch-bg: #f8f8f3;
+  --ch-ivory: #f4f7fb;
+  --ch-forest: #0f4c81;
+  --ch-forest-hover: #0b3960;
+  --ch-sage: #dbeafe;
+  --ch-charcoal: #0f172a;
+  --ch-accent: #2563eb;
+  --ch-bg: #f4f7fb;
   --ch-surface: #ffffff;
-  --ch-surface-alt: #f8f8f3;
-  --ch-text: #242a27;
-  --ch-ink: #242a27;
-  --ch-muted: #58655f;
-  --ch-line: #dfddd4;
-  --ch-border: #dfddd4;
-  --ch-blue: #183f35;
-  --ch-blue-hover: #112e26;
-  --ch-tint-bg: #dce8dc;
-  --ch-tint-border: #bdd3be;
+  --ch-surface-alt: #f4f7fb;
+  --ch-text: #0f172a;
+  --ch-ink: #0f172a;
+  --ch-muted: #475569;
+  --ch-line: #dce5f0;
+  --ch-border: #dce5f0;
+  --ch-blue: #2563eb;
+  --ch-blue-hover: #1d4ed8;
+  --ch-tint-bg: #dbeafe;
+  --ch-tint-border: #bfdbfe;
 }
 html, body {
-  background-color: #f8f8f3 !important;
-  color: #242a27;
+  background-color: #f4f7fb !important;
+  color: #0f172a;
   overflow-x: hidden;
 }
 .ch-card {
   background: #ffffff;
-  border: 1.5px solid #dfddd4;
+  border: 1.5px solid #dce5f0;
   border-radius: 12px;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .ch-card:hover {
-  border-color: #bdd3be;
-  box-shadow: 0 8px 22px rgba(24, 63, 53, 0.06);
+  border-color: #bfdbfe;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.06);
 }
 .ch-btn {
   transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease;
@@ -929,41 +929,41 @@ html, body {
   transform: translateY(0) scale(0.98);
 }
 .ch-btn-primary {
-  background: #183f35 !important;
-  border-color: #183f35 !important;
+  background: #0f4c81 !important;
+  border-color: #0f4c81 !important;
   color: #ffffff !important;
 }
 .ch-btn-primary:hover:not(:disabled) {
-  background: #112e26 !important;
-  border-color: #112e26 !important;
+  background: #0b3960 !important;
+  border-color: #0b3960 !important;
 }
 .ch-btn-secondary {
   background: #ffffff;
-  border: 1.5px solid #c8c5b9;
-  color: #242a27;
+  border: 1.5px solid #cbd5e1;
+  color: #0f172a;
 }
 .ch-btn-secondary:hover:not(:disabled) {
-  background: #dce8dc;
-  border-color: #183f35;
-  color: #183f35;
+  background: #dbeafe;
+  border-color: #0f4c81;
+  color: #0f4c81;
 }
 .ch-input:focus, .ch-select:focus, .ch-textarea:focus {
   outline: none;
-  border-color: #183f35 !important;
-  box-shadow: 0 0 0 3px rgba(24, 63, 53, 0.18) !important;
+  border-color: #0f4c81 !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
 }
 
 /* Admin Portal: Vertical Forest Sidebar + Enterprise SaaS Dashboard */
 .ch-admin-sidebar, .ch-admin-drawer {
-  background: #183f35 !important;
-  border-right: 2px solid #0f2620 !important;
+  background: #0f4c81 !important;
+  border-right: 2px solid #082d4d !important;
   color: #ffffff !important;
 }
 .ch-admin-nav-heading {
   color: #a8c7bc !important;
 }
 .ch-admin-nav-link {
-  color: #dce8dc !important;
+  color: #dbeafe !important;
   border-radius: 8px;
   transition: background 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease;
 }
@@ -975,20 +975,83 @@ html, body {
 .ch-admin-nav-link.is-active {
   background: rgba(255, 255, 255, 0.16) !important;
   color: #ffffff !important;
-  border-left: 3.5px solid #c95b3c;
+  border-left: 3.5px solid #2563eb;
 }
 .ch-admin-header {
   background: #ffffff !important;
-  border-bottom: 1.5px solid #dfddd4 !important;
+  border-bottom: 1.5px solid #dce5f0 !important;
 }
 .ch-admin-main {
   animation: chPageEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .ch-table thead th {
-  background: #f8f8f3 !important;
-  color: #58655f !important;
-  border-bottom: 1.5px solid #dfddd4 !important;
+  background: #f4f7fb !important;
+  color: #475569 !important;
+  border-bottom: 1.5px solid #dce5f0 !important;
 }
 .ch-table tbody tr:hover {
-  background: #f8f8f3 !important;
+  background: #f4f7fb !important;
+}
+
+
+/* === CLEANHOME 2.0 WHITE & BLUE EXACT ADMIN SIDEBAR & CARDS === */
+.ch-admin-sidebar {
+  background: #0f4c81 !important;
+  border-right: 1px solid #0b3960 !important;
+}
+.ch-admin-nav-link {
+  border-radius: 12px !important;
+  border-left: 0 !important;
+  margin-bottom: 2px;
+}
+.ch-admin-nav-link.is-active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+.ch-card,
+.ch-kpi-card {
+  border-radius: 16px !important;
+  border: 1px solid #dce5f0 !important;
+  background: #ffffff !important;
+}
+
+
+/* === FORCE PLUS JAKARTA SANS & CLEAN WHITE-BLUE RESET === */
+html, body, button, input, select, textarea {
+  font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+}
+.ch-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+}
+
+
+/* === ADMIN VISUAL POLISH (CLEAN WHITE CARDS, NO THICK TOP BORDERS) === */
+.ch-stat-card,
+.ch-admin-v2-kpi,
+.ch-admin-v2-kpi.is-blue,
+.ch-admin-v2-kpi.is-indigo,
+.ch-admin-v2-kpi.is-green,
+.ch-admin-v2-kpi.is-amber {
+  border: 1px solid #dce5f0 !important;
+  border-top: 1px solid #dce5f0 !important;
+  border-left: 1px solid #dce5f0 !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03) !important;
+}
+.ch-admin-v2-kpi:hover {
+  border-color: #2563eb !important;
+}
+.ch-admin-v2-bento {
+  display: grid !important;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr) !important;
+  gap: 18px !important;
+}
+@media (max-width: 1024px) {
+  .ch-admin-v2-bento {
+    grid-template-columns: 1fr !important;
+  }
 }

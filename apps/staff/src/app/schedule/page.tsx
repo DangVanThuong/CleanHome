@@ -1,115 +1,199 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import type { StaffAvailabilityDto } from '@cleanhome/contracts';
-import { StatusBadge, UiLoader } from '@cleanhome/ui';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { StaffAssignmentDto, StaffAvailabilityDto } from '@cleanhome/contracts';
 import { StaffShell } from '@/components/staff-shell';
+import {
+  ScheduleCalendar,
+  ScheduleCard,
+  WEEKDAY_LABELS,
+} from '@/components/schedule/schedule-widgets';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+} from '@/components/ui/staff-primitives';
 import { staffService } from '@/services/staff.service';
 
-const DAY_LABELS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
-
-function translateAvailability(status: string): string {
-  const upper = status.toUpperCase();
-  if (upper === 'AVAILABLE') return 'Sẵn sàng';
-  if (upper === 'UNAVAILABLE') return 'Không khả dụng';
-  if (upper === 'ON_LEAVE') return 'Nghỉ phép';
-  return status;
-}
+type ViewMode = 'weekly' | 'daily';
 
 export default function StaffSchedulePage() {
   const [slots, setSlots] = useState<StaffAvailabilityDto[]>([]);
+  const [jobs, setJobs] = useState<StaffAssignmentDto[]>([]);
+  const [selectedDay, setSelectedDay] = useState<number>(() => new Date().getDay());
+  const [viewMode, setViewMode] = useState<ViewMode>('weekly');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await staffService.getMySchedule();
-        if (!active) return;
-        setSlots(data);
-      } catch (err) {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : 'Không thể tải lịch làm việc.');
-      } finally {
-        if (active) setLoading(false);
-      }
+  const loadSchedule = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [availData, jobsRes] = await Promise.all([
+        staffService.getMySchedule(),
+        staffService.listMyJobs({ page: 1, limit: 50 }),
+      ]);
+      setSlots(availData);
+      setJobs(jobsRes.items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải lịch làm việc.');
+    } finally {
+      setLoading(false);
     }
-    void load();
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    void loadSchedule();
+  }, [loadSchedule]);
+
+  const upcomingJobs = useMemo(() => {
+    return jobs
+      .filter(
+        (j) =>
+          j.scheduleStatus === 'ASSIGNED' ||
+          j.scheduleStatus === 'ACCEPTED' ||
+          j.scheduleStatus === 'IN_PROGRESS',
+      )
+      .sort(
+        (a, b) =>
+          new Date(a.scheduledStartAt).getTime() - new Date(b.scheduledStartAt).getTime(),
+      );
+  }, [jobs]);
+
+  const selectedDayMeta =
+    WEEKDAY_LABELS.find((d) => d.dayOfWeek === selectedDay) ?? WEEKDAY_LABELS[0];
+
+  const daySlots = useMemo(
+    () => slots.filter((s) => s.dayOfWeek === selectedDay),
+    [slots, selectedDay],
+  );
+
+  const dayJobs = useMemo(
+    () =>
+      jobs
+        .filter(
+          (j) =>
+            new Date(j.scheduledStartAt).getDay() === selectedDay &&
+            j.scheduleStatus !== 'CANCELLED',
+        )
+        .sort(
+          (a, b) =>
+            new Date(a.scheduledStartAt).getTime() - new Date(b.scheduledStartAt).getTime(),
+        ),
+    [jobs, selectedDay],
+  );
 
   return (
     <StaffShell>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '10px',
-          flexWrap: 'wrap',
-          marginBottom: '14px',
-        }}
-      >
-        <div>
-          <h1 style={{ margin: '0 0 2px', fontSize: '20px' }}>Lịch làm việc</h1>
-          <p className="ch-muted" style={{ margin: 0 }}>
-            Khung giờ nhận việc vệ sinh tại nhà theo tuần
-          </p>
-        </div>
-        <Link href="/leave-requests" className="ch-btn ch-btn-secondary">
-          Xin nghỉ phép
-        </Link>
-      </div>
-
-      {error && <div className="ch-alert-error">{error}</div>}
+      <PageHeader
+        eyebrow="Kế hoạch ca làm việc"
+        title="Lịch làm việc"
+        subtitle="Quan sát khung giờ làm việc cố định theo tuần và danh sách ca dịch vụ sắp tới."
+        action={
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div className="sw-pill-group" role="group" aria-label="Chế độ xem lịch">
+              <button
+                type="button"
+                className={`sw-pill-btn ${viewMode === 'weekly' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('weekly')}
+              >
+                Theo tuần
+              </button>
+              <button
+                type="button"
+                className={`sw-pill-btn ${viewMode === 'daily' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('daily')}
+              >
+                Theo ngày
+              </button>
+            </div>
+            <Link href="/leave-requests" className="sw-btn sw-btn-secondary sw-btn-sm">
+              Xin nghỉ phép
+            </Link>
+          </div>
+        }
+      />
 
       {loading ? (
-        <div className="ch-staff-loading">
-          <UiLoader label="Đang tải lịch làm việc..." />
-        </div>
-      ) : slots.length === 0 ? (
-        <div className="ch-card">
-          <p className="ch-muted" style={{ margin: 0 }}>
-            Chưa có khung giờ làm việc nào được cấu hình.
-          </p>
-        </div>
+        <LoadingState label="Đang tải lịch làm việc..." />
+      ) : error ? (
+        <ErrorState message={error} onRetry={() => void loadSchedule()} />
       ) : (
-        <div style={{ display: 'grid', gap: '10px' }}>
-          {slots.map((slot) => (
-            <div
-              key={slot.id}
-              className="ch-card"
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '12px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <div>
-                <strong style={{ fontSize: '15px', color: 'var(--ch-text)' }}>
-                  {slot.dayOfWeek !== null
-                    ? (DAY_LABELS[slot.dayOfWeek] ?? `Ngày ${slot.dayOfWeek}`)
-                    : (slot.specificDate ?? 'Lịch cụ thể')}
-                </strong>
-                <div className="ch-muted" style={{ marginTop: '4px' }}>
-                  Ca làm: {slot.startTime} – {slot.endTime}
-                </div>
-              </div>
-              <StatusBadge
-                status={slot.availabilityStatus === 'AVAILABLE' ? 'ACTIVE' : 'INACTIVE'}
-                label={translateAvailability(slot.availabilityStatus)}
-              />
+        <>
+          <ScheduleCalendar
+            selectedDay={selectedDay}
+            onSelectDay={(day) => {
+              setSelectedDay(day);
+              if (viewMode === 'weekly') setViewMode('daily');
+            }}
+            slots={slots}
+            jobs={jobs}
+          />
+
+          {viewMode === 'daily' ? (
+            <div className="sw-split-2">
+              <section style={{ display: 'grid', gap: '12px' }}>
+                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>
+                  Công việc trong {selectedDayMeta.full} ({dayJobs.length})
+                </h2>
+                {dayJobs.length === 0 ? (
+                  <EmptyState
+                    title={`Không có ca làm việc vào ${selectedDayMeta.full}`}
+                    description="Chọn ngày khác trên thanh lịch tuần hoặc chuyển sang chế độ Theo tuần."
+                  />
+                ) : (
+                  dayJobs.map((job) => <ScheduleCard key={job.id} job={job} />)
+                )}
+              </section>
+
+              <aside style={{ display: 'grid', gap: '12px' }}>
+                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>
+                  Khung giờ làm việc ({selectedDayMeta.full})
+                </h2>
+                {daySlots.length === 0 ? (
+                  <EmptyState
+                    title="Chưa cấu hình khung giờ"
+                    description={`Không có khung giờ trực cố định cho ${selectedDayMeta.full}.`}
+                  />
+                ) : (
+                  daySlots.map((slot) => <ScheduleCard key={slot.id} slot={slot} />)
+                )}
+              </aside>
             </div>
-          ))}
-        </div>
+          ) : (
+            <div className="sw-split-2">
+              <section style={{ display: 'grid', gap: '12px' }}>
+                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>
+                  Khung giờ trực theo tuần ({slots.length})
+                </h2>
+                {slots.length === 0 ? (
+                  <EmptyState
+                    title="Chưa có khung giờ làm việc"
+                    description="Liên hệ quản trị viên để cập nhật lịch trực cố định của bạn."
+                  />
+                ) : (
+                  slots.map((slot) => <ScheduleCard key={slot.id} slot={slot} />)
+                )}
+              </section>
+
+              <aside style={{ display: 'grid', gap: '12px' }}>
+                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>
+                  Ca dịch vụ sắp tới ({upcomingJobs.length})
+                </h2>
+                {upcomingJobs.length === 0 ? (
+                  <EmptyState
+                    title="Chưa có ca sắp tới"
+                    description="Khi có phân công mới, ca làm việc sẽ xuất hiện ngay tại đây."
+                  />
+                ) : (
+                  upcomingJobs.slice(0, 6).map((job) => <ScheduleCard key={job.id} job={job} />)
+                )}
+              </aside>
+            </div>
+          )}
+        </>
       )}
     </StaffShell>
   );

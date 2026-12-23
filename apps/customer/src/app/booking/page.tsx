@@ -11,9 +11,7 @@ import {
   FormInput,
   FormSelect,
   Loading,
-  PageContainer,
   PrimaryButton,
-  SectionHeading,
 } from '@/components/ui';
 import { ApiClientError } from '@/lib/api-error';
 import { catalogService } from '@/services/catalog.service';
@@ -21,11 +19,18 @@ import { orderService } from '@/services/order.service';
 import { userService } from '@/services/user.service';
 
 const TIME_SLOTS = [
-  { value: '08:00-10:00', label: '08:00 - 10:00' },
-  { value: '10:00-12:00', label: '10:00 - 12:00' },
-  { value: '13:30-15:30', label: '13:30 - 15:30' },
-  { value: '16:00-18:00', label: '16:00 - 18:00' },
+  { value: '08:00-10:00', label: '08:00 – 10:00', period: 'Buổi sáng' },
+  { value: '10:00-12:00', label: '10:00 – 12:00', period: 'Trưa sớm' },
+  { value: '13:30-15:30', label: '13:30 – 15:30', period: 'Đầu chiều' },
+  { value: '16:00-18:00', label: '16:00 – 18:00', period: 'Cuối chiều' },
 ] as const;
+
+const STEPS = [
+  { num: 1 as const, label: '1. Dịch vụ & Gói' },
+  { num: 2 as const, label: '2. Tiện ích thêm' },
+  { num: 3 as const, label: '3. Địa chỉ & Lịch' },
+  { num: 4 as const, label: '4. Xác nhận' },
+];
 
 function formatVnd(amount: number): string {
   return `${amount.toLocaleString('vi-VN')} đ`;
@@ -40,6 +45,7 @@ function BookingWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedServiceId = Number(searchParams.get('serviceId') ?? '0');
+  const preselectedPackageId = Number(searchParams.get('packageId') ?? '0');
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [services, setServices] = useState<CatalogServiceDto[]>([]);
@@ -77,15 +83,17 @@ function BookingWizard() {
       if (initialSvc) {
         const detail = await catalogService.getServiceById(initialSvc.id);
         setSelectedService(detail);
-        const firstPkg = (detail.packages ?? []).find((p) => p.isActive);
-        setSelectedPackageId(firstPkg ? firstPkg.id : null);
+        const activePkgs = (detail.packages ?? []).filter((p) => p.isActive);
+        const matchedPkg = activePkgs.find((p) => p.id === preselectedPackageId);
+        const firstPkg = activePkgs[0];
+        setSelectedPackageId(matchedPkg ? matchedPkg.id : firstPkg ? firstPkg.id : null);
       }
     } catch (err) {
       setLoadError(err instanceof ApiClientError ? err.message : 'Không thể tải dữ liệu đặt lịch.');
     } finally {
       setLoading(false);
     }
-  }, [preselectedServiceId]);
+  }, [preselectedServiceId, preselectedPackageId]);
 
   useEffect(() => {
     void loadInitial();
@@ -177,169 +185,291 @@ function BookingWizard() {
 
   if (loading) {
     return (
-      <PageContainer className="ch-page-pad">
+      <div className="ch-container" style={{ padding: '48px 0' }}>
         <Loading label="Đang chuẩn bị quy trình đặt lịch..." />
-      </PageContainer>
+      </div>
     );
   }
 
   if (loadError) {
     return (
-      <PageContainer className="ch-page-pad">
+      <div className="ch-container" style={{ padding: '48px 0' }}>
         <ErrorState message={loadError} onRetry={() => void loadInitial()} />
-      </PageContainer>
+      </div>
     );
   }
 
   if (services.length === 0) {
     return (
-      <PageContainer className="ch-page-pad">
+      <div className="ch-container" style={{ padding: '48px 0' }}>
         <EmptyState title="Hiện chưa có dịch vụ khả dụng" />
-      </PageContainer>
+      </div>
     );
   }
 
   const selectedAddress = addresses.find((a) => a.id === selectedAddressId) ?? null;
+  const selectedOptionsList = activeOptions.filter((o) => selectedOptionIds.includes(o.id));
 
   return (
-    <PageContainer className="ch-page-pad">
-      <SectionHeading
-        title="Đặt lịch dịch vụ"
-        subtitle="Hoàn tất thông tin bên trái và kiểm tra tóm tắt chi phí bên phải."
-      />
-
-      <div className="ch-stepper" aria-label="Tiến trình đặt lịch">
-        {[
-          { num: 1, label: '1. Dịch vụ & Gói' },
-          { num: 2, label: '2. Tiện ích' },
-          { num: 3, label: '3. Địa chỉ & Lịch' },
-          { num: 4, label: '4. Xác nhận' },
-        ].map((item) => (
-          <div
-            key={item.num}
-            className={`ch-step ${step === item.num ? 'ch-step-active' : step > item.num ? 'ch-step-done' : ''}`}
-          >
-            {item.label}
+    <div>
+      <section className="cm-page-header">
+        <div className="ch-container cm-page-header-inner">
+          <div>
+            <nav className="cm-breadcrumb" aria-label="Điều hướng phân cấp">
+              <Link href="/">Trang chủ</Link>
+              <span>/</span>
+              <Link href="/services">Dịch vụ</Link>
+              <span>/</span>
+              <span>Đặt lịch</span>
+            </nav>
+            <h1 className="cm-sec-title">Đặt lịch dịch vụ</h1>
+            <p className="cm-sec-sub">
+              Hoàn tất 4 bước đơn giản và kiểm tra tạm tính trực tiếp ở cột bên phải.
+            </p>
           </div>
-        ))}
-      </div>
-
-      {submitError ? (
-        <div className="ch-alert ch-alert-error" role="alert">
-          {submitError}
         </div>
-      ) : null}
+      </section>
 
-      <div className="ch-book-split">
-        <div className="ch-card">
-          {step === 1 ? (
-            <div>
-              <FormSelect
-                label="Chọn dịch vụ vệ sinh"
-                value={String(selectedService?.id ?? '')}
-                onChange={(e) => void handleSelectService(Number(e.target.value))}
-                options={services.map((s) => ({ value: String(s.id), label: s.name }))}
-              />
+      <div className="ch-container" style={{ paddingBottom: '36px' }}>
+        <div className="cm-stepper" role="tablist" aria-label="Tiến trình đặt lịch">
+          {STEPS.map((item) => {
+            const isActive = step === item.num;
+            const isDone = step > item.num;
+            const canJump = item.num < step;
+            return (
+              <button
+                key={item.num}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                disabled={!canJump && !isActive}
+                onClick={() => {
+                  if (canJump) setStep(item.num);
+                }}
+                className={`cm-step-pill ${isActive ? 'is-active' : isDone ? 'is-done' : ''}`}
+                style={{ cursor: canJump ? 'pointer' : 'default' }}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
 
-              {activePackages.length > 0 ? (
-                <div className="ch-form-field">
-                  <span className="ch-form-label">Chọn gói dịch vụ</span>
-                  <div className="ch-option-grid">
-                    {activePackages.map((pkg) => (
-                      <label
-                        key={pkg.id}
-                        className={`ch-choice-card ${selectedPackageId === pkg.id ? 'ch-choice-active' : ''}`}
-                      >
-                        <input
-                          type="radio"
-                          name="packageId"
-                          checked={selectedPackageId === pkg.id}
-                          onChange={() => setSelectedPackageId(pkg.id)}
-                        />
-                        <div>
-                          <strong>{pkg.name}</strong>
-                          <p className="ch-muted">
-                            {formatVnd(Number(pkg.price))} · {pkg.durationMinutes} phút
-                          </p>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
+        {submitError ? (
+          <div className="ch-alert ch-alert-error" role="alert" style={{ marginBottom: '20px' }}>
+            {submitError}
+          </div>
+        ) : null}
+
+        <div className="cm-detail-layout">
+          <div className="cm-card" style={{ padding: '26px' }}>
+            {/* Step 1 */}
+            {step === 1 ? (
+              <div style={{ display: 'grid', gap: '20px' }}>
+                <div>
+                  <h2 style={{ margin: '0 0 4px', fontSize: '18px', fontWeight: 700 }}>
+                    Chọn dịch vụ &amp; gói thực hiện
+                  </h2>
+                  <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--cm-muted)' }}>
+                    Lựa chọn dịch vụ chính và gói phù hợp với diện tích không gian.
+                  </p>
                 </div>
-              ) : null}
 
-              <div className="ch-step-footer">
-                <span className="ch-muted">Bước 1 / 4</span>
-                <PrimaryButton type="button" onClick={() => setStep(2)} disabled={!selectedService}>
-                  Tiếp tục
-                </PrimaryButton>
-              </div>
-            </div>
-          ) : null}
-
-          {step === 2 ? (
-            <div>
-              <h3 className="ch-sub-title">Chọn tiện ích bổ sung</h3>
-              {activeOptions.length === 0 ? (
-                <p className="ch-muted">Dịch vụ này không có tiện ích bổ sung.</p>
-              ) : (
-                <div className="ch-option-grid">
-                  {activeOptions.map((opt) => (
-                    <label
-                      key={opt.id}
-                      className={`ch-choice-card ${selectedOptionIds.includes(opt.id) ? 'ch-choice-active' : ''}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedOptionIds.includes(opt.id)}
-                        onChange={() => toggleOption(opt.id)}
-                      />
-                      <div>
-                        <strong>{opt.name}</strong>
-                        <p className="ch-muted">
-                          +{formatVnd(Number(opt.price))} · +{opt.durationMinutes} phút
-                        </p>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              )}
-
-              <div className="ch-step-footer">
-                <PrimaryButton type="button" variant="secondary" onClick={() => setStep(1)}>
-                  Quay lại
-                </PrimaryButton>
-                <PrimaryButton type="button" onClick={() => setStep(3)}>
-                  Tiếp tục
-                </PrimaryButton>
-              </div>
-            </div>
-          ) : null}
-
-          {step === 3 ? (
-            <div>
-              {addresses.length === 0 ? (
-                <EmptyState
-                  title="Bạn chưa có địa chỉ thực hiện dịch vụ"
-                  description="Vui lòng thêm địa chỉ trước khi đặt lịch."
-                  action={
-                    <Link href="/addresses" className="ch-btn ch-btn-primary">
-                      Thêm địa chỉ ngay
-                    </Link>
-                  }
+                <FormSelect
+                  label="Dịch vụ vệ sinh"
+                  value={String(selectedService?.id ?? '')}
+                  onChange={(e) => void handleSelectService(Number(e.target.value))}
+                  options={services.map((s) => ({ value: String(s.id), label: s.name }))}
                 />
-              ) : (
-                <>
-                  <FormSelect
-                    label="Địa chỉ thực hiện dịch vụ"
-                    value={String(selectedAddressId ?? '')}
-                    onChange={(e) => setSelectedAddressId(Number(e.target.value))}
-                    options={addresses.map((a) => ({
-                      value: String(a.id),
-                      label: `${a.recipientName} (${a.phone}) — ${a.fullAddress}`,
-                    }))}
+
+                {activePackages.length > 0 ? (
+                  <div>
+                    <span className="ch-form-label" style={{ display: 'block', marginBottom: '10px' }}>
+                      Chọn gói dịch vụ
+                    </span>
+                    <div className="cm-choice-list">
+                      {activePackages.map((pkg) => {
+                        const active = selectedPackageId === pkg.id;
+                        return (
+                          <label
+                            key={pkg.id}
+                            className={`cm-choice-row ${active ? 'is-active' : ''}`}
+                          >
+                            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                              <input
+                                type="radio"
+                                name="packageId"
+                                checked={active}
+                                onChange={() => setSelectedPackageId(pkg.id)}
+                                style={{ marginTop: '3px', accentColor: '#0F766E' }}
+                              />
+                              <div>
+                                <strong style={{ display: 'block', fontSize: '14.5px' }}>
+                                  {pkg.name}
+                                </strong>
+                                {pkg.description ? (
+                                  <span style={{ fontSize: '13px', color: 'var(--cm-muted)' }}>
+                                    {pkg.description}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                              <strong
+                                className="ch-num"
+                                style={{ display: 'block', color: 'var(--cm-primary)' }}
+                              >
+                                {formatVnd(Number(pkg.price))}
+                              </strong>
+                              <span style={{ fontSize: '12px', color: 'var(--cm-muted)' }}>
+                                {pkg.durationMinutes} phút
+                              </span>
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="ch-step-footer" style={{ paddingTop: '16px', borderTop: '1px solid var(--cm-border)' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--cm-muted)' }}>Bước 1 / 4</span>
+                  <PrimaryButton
+                    type="button"
+                    onClick={() => setStep(2)}
+                    disabled={!selectedService}
+                  >
+                    Tiếp tục →
+                  </PrimaryButton>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Step 2 */}
+            {step === 2 ? (
+              <div style={{ display: 'grid', gap: '20px' }}>
+                <div>
+                  <h2 style={{ margin: '0 0 4px', fontSize: '18px', fontWeight: 700 }}>
+                    Chọn tiện ích bổ sung
+                  </h2>
+                  <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--cm-muted)' }}>
+                    Bạn có thể bỏ qua bước này nếu không cần thêm hạng mục phụ.
+                  </p>
+                </div>
+
+                {activeOptions.length === 0 ? (
+                  <div
+                    style={{
+                      padding: '20px',
+                      borderRadius: '12px',
+                      background: 'var(--cm-bg)',
+                      border: '1px solid var(--cm-border)',
+                      color: 'var(--cm-muted)',
+                      fontSize: '14px',
+                    }}
+                  >
+                    Dịch vụ này hiện không có tiện ích bổ sung. Nhấn Tiếp tục để chọn địa chỉ và
+                    lịch hẹn.
+                  </div>
+                ) : (
+                  <div className="cm-choice-list">
+                    {activeOptions.map((opt) => {
+                      const checked = selectedOptionIds.includes(opt.id);
+                      return (
+                        <label
+                          key={opt.id}
+                          className={`cm-choice-row ${checked ? 'is-active' : ''}`}
+                        >
+                          <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleOption(opt.id)}
+                              style={{ marginTop: '3px', accentColor: '#0F766E' }}
+                            />
+                            <div>
+                              <strong style={{ display: 'block', fontSize: '14.5px' }}>
+                                {opt.name}
+                              </strong>
+                              <span style={{ fontSize: '12.5px', color: 'var(--cm-muted)' }}>
+                                {opt.optionType}
+                              </span>
+                            </div>
+                          </div>
+                          <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                            <strong className="ch-num" style={{ display: 'block' }}>
+                              +{formatVnd(Number(opt.price))}
+                            </strong>
+                            <span style={{ fontSize: '12px', color: 'var(--cm-muted)' }}>
+                              +{opt.durationMinutes} phút
+                            </span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="ch-step-footer" style={{ paddingTop: '16px', borderTop: '1px solid var(--cm-border)' }}>
+                  <PrimaryButton type="button" variant="secondary" onClick={() => setStep(1)}>
+                    ← Quay lại
+                  </PrimaryButton>
+                  <PrimaryButton type="button" onClick={() => setStep(3)}>
+                    Tiếp tục →
+                  </PrimaryButton>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Step 3 */}
+            {step === 3 ? (
+              <div style={{ display: 'grid', gap: '20px' }}>
+                <div>
+                  <h2 style={{ margin: '0 0 4px', fontSize: '18px', fontWeight: 700 }}>
+                    Địa chỉ &amp; thời gian thực hiện
+                  </h2>
+                  <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--cm-muted)' }}>
+                    Chọn địa chỉ thực hiện dịch vụ, ngày mong muốn và khung giờ phù hợp.
+                  </p>
+                </div>
+
+                {addresses.length === 0 ? (
+                  <EmptyState
+                    title="Bạn chưa có địa chỉ thực hiện dịch vụ"
+                    description="Vui lòng thêm ít nhất một địa chỉ trong sổ địa chỉ trước khi đặt lịch."
+                    action={
+                      <Link href="/addresses" className="cm-btn cm-btn-primary">
+                        Thêm địa chỉ ngay
+                      </Link>
+                    }
                   />
-                  <div className="ch-form-grid">
+                ) : (
+                  <>
+                    <div>
+                      <FormSelect
+                        label="Địa chỉ thực hiện dịch vụ"
+                        value={String(selectedAddressId ?? '')}
+                        onChange={(e) => setSelectedAddressId(Number(e.target.value))}
+                        options={addresses.map((a) => ({
+                          value: String(a.id),
+                          label: `${a.recipientName} (${a.phone}) — ${a.fullAddress}`,
+                        }))}
+                      />
+                      <div style={{ marginTop: '6px' }}>
+                        <Link
+                          href="/addresses"
+                          style={{
+                            fontSize: '13px',
+                            fontWeight: 600,
+                            color: 'var(--cm-primary)',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          + Quản lý hoặc thêm địa chỉ mới
+                        </Link>
+                      </div>
+                    </div>
+
                     <FormInput
                       label="Ngày thực hiện"
                       type="date"
@@ -348,117 +478,210 @@ function BookingWizard() {
                       onChange={(e) => setScheduledDate(e.target.value)}
                       required
                     />
-                    <FormSelect
-                      label="Khung giờ"
-                      value={timeSlot}
-                      onChange={(e) => setTimeSlot(e.target.value)}
-                      options={TIME_SLOTS}
+
+                    <div>
+                      <span className="ch-form-label" style={{ display: 'block', marginBottom: '10px' }}>
+                        Khung giờ thực hiện
+                      </span>
+                      <div className="cm-slot-grid" role="radiogroup" aria-label="Chọn khung giờ">
+                        {TIME_SLOTS.map((slot) => {
+                          const active = timeSlot === slot.value;
+                          return (
+                            <button
+                              key={slot.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => setTimeSlot(slot.value)}
+                              className={`cm-slot-btn ${active ? 'is-active' : ''}`}
+                            >
+                              <div className="ch-num">{slot.label}</div>
+                              <div
+                                style={{
+                                  fontSize: '11.5px',
+                                  fontWeight: 500,
+                                  opacity: active ? 0.9 : 0.7,
+                                  marginTop: '2px',
+                                }}
+                              >
+                                {slot.period}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <FormInput
+                      label="Ghi chú cho nhân viên (không bắt buộc)"
+                      value={customerNote}
+                      onChange={(e) => setCustomerNote(e.target.value)}
+                      placeholder="Ví dụ: Gọi trước 15 phút, nhà có thú cưng..."
                     />
-                  </div>
-                  <FormInput
-                    label="Ghi chú cho nhân viên"
-                    value={customerNote}
-                    onChange={(e) => setCustomerNote(e.target.value)}
-                    placeholder="Ví dụ: Gọi trước 15 phút..."
-                  />
-                </>
-              )}
+                  </>
+                )}
 
-              <div className="ch-step-footer">
-                <PrimaryButton type="button" variant="secondary" onClick={() => setStep(2)}>
-                  Quay lại
-                </PrimaryButton>
-                <PrimaryButton
-                  type="button"
-                  disabled={!selectedAddressId || !scheduledDate}
-                  onClick={() => setStep(4)}
-                >
-                  Xem xác nhận
-                </PrimaryButton>
-              </div>
-            </div>
-          ) : null}
-
-          {step === 4 ? (
-            <div>
-              <h3 className="ch-sub-title">Kiểm tra &amp; xác nhận đặt lịch</h3>
-              <div className="ch-summary-list">
-                <p>
-                  <strong>Dịch vụ:</strong> {selectedService?.name}
-                  {selectedPackage ? ` — ${selectedPackage.name}` : ''}
-                </p>
-                <p>
-                  <strong>Thời lượng dự kiến:</strong> {estimatedDuration} phút
-                </p>
-                <p>
-                  <strong>Ngày &amp; giờ:</strong> {scheduledDate} ({timeSlot})
-                </p>
-                <p>
-                  <strong>Địa chỉ:</strong> {selectedAddress?.fullAddress}
-                </p>
-              </div>
-
-              <div className="ch-step-footer">
-                <PrimaryButton type="button" variant="secondary" onClick={() => setStep(3)}>
-                  Quay lại chỉnh sửa
-                </PrimaryButton>
-                <PrimaryButton
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => void handleConfirmOrder()}
-                >
-                  {submitting ? 'Đang tạo đơn...' : 'Xác nhận đặt dịch vụ'}
-                </PrimaryButton>
-              </div>
-            </div>
-          ) : null}
-        </div>
-
-        <aside className="ch-book-summary" aria-label="Tóm tắt đặt lịch">
-          <h3 style={{ margin: '0 0 12px', fontSize: '1rem', color: 'var(--ch-text)' }}>
-            Tóm tắt dịch vụ đã chọn
-          </h3>
-          <div style={{ display: 'grid', gap: '10px', fontSize: '14px', color: 'var(--ch-body)' }}>
-            <div>
-              <span className="ch-muted">Dịch vụ:</span>{' '}
-              <strong>{selectedService?.name ?? '—'}</strong>
-            </div>
-            {selectedPackage ? (
-              <div>
-                <span className="ch-muted">Gói:</span> <strong>{selectedPackage.name}</strong>
+                <div className="ch-step-footer" style={{ paddingTop: '16px', borderTop: '1px solid var(--cm-border)' }}>
+                  <PrimaryButton type="button" variant="secondary" onClick={() => setStep(2)}>
+                    ← Quay lại
+                  </PrimaryButton>
+                  <PrimaryButton
+                    type="button"
+                    disabled={!selectedAddressId || !scheduledDate}
+                    onClick={() => setStep(4)}
+                  >
+                    Xem xác nhận →
+                  </PrimaryButton>
+                </div>
               </div>
             ) : null}
+
+            {/* Step 4 */}
+            {step === 4 ? (
+              <div style={{ display: 'grid', gap: '20px' }}>
+                <div>
+                  <h2 style={{ margin: '0 0 4px', fontSize: '18px', fontWeight: 700 }}>
+                    Kiểm tra &amp; xác nhận đặt lịch
+                  </h2>
+                  <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--cm-muted)' }}>
+                    Vui lòng rà soát thông tin trước khi tạo đơn dịch vụ.
+                  </p>
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gap: '12px',
+                    padding: '18px',
+                    borderRadius: '14px',
+                    background: 'var(--cm-bg)',
+                    border: '1px solid var(--cm-border)',
+                    fontSize: '14px',
+                  }}
+                >
+                  <div>
+                    <span style={{ color: 'var(--cm-muted)' }}>Dịch vụ: </span>
+                    <strong>
+                      {selectedService?.name}
+                      {selectedPackage ? ` — ${selectedPackage.name}` : ''}
+                    </strong>
+                  </div>
+                  {selectedOptionsList.length > 0 ? (
+                    <div>
+                      <span style={{ color: 'var(--cm-muted)' }}>Tiện ích bổ sung: </span>
+                      <strong>{selectedOptionsList.map((o) => o.name).join(', ')}</strong>
+                    </div>
+                  ) : null}
+                  <div>
+                    <span style={{ color: 'var(--cm-muted)' }}>Thời gian: </span>
+                    <strong className="ch-num">
+                      {scheduledDate} · {timeSlot}
+                    </strong>
+                  </div>
+                  <div>
+                    <span style={{ color: 'var(--cm-muted)' }}>Thời lượng dự kiến: </span>
+                    <strong>{estimatedDuration} phút</strong>
+                  </div>
+                  <div>
+                    <span style={{ color: 'var(--cm-muted)' }}>Địa chỉ: </span>
+                    <strong>
+                      {selectedAddress
+                        ? `${selectedAddress.recipientName} (${selectedAddress.phone}) — ${selectedAddress.fullAddress}`
+                        : '—'}
+                    </strong>
+                  </div>
+                  {customerNote.trim() ? (
+                    <div>
+                      <span style={{ color: 'var(--cm-muted)' }}>Ghi chú: </span>
+                      <span>{customerNote.trim()}</span>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="ch-step-footer" style={{ paddingTop: '16px', borderTop: '1px solid var(--cm-border)' }}>
+                  <PrimaryButton type="button" variant="secondary" onClick={() => setStep(3)}>
+                    ← Chỉnh sửa lịch
+                  </PrimaryButton>
+                  <PrimaryButton
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleConfirmOrder()}
+                  >
+                    {submitting ? 'Đang tạo đơn...' : 'Xác nhận đặt dịch vụ'}
+                  </PrimaryButton>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Sticky Summary */}
+          <aside className="cm-sticky-summary" aria-label="Tóm tắt đặt lịch">
             <div>
-              <span className="ch-muted">Tiện ích đã chọn:</span>{' '}
-              <strong>{selectedOptionIds.length}</strong>
+              <span className="cm-sec-eyebrow">Tóm tắt đơn đặt lịch</span>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700 }}>
+                {selectedService?.name ?? 'Chưa chọn dịch vụ'}
+              </h3>
             </div>
-            <div>
-              <span className="ch-muted">Thời gian:</span>{' '}
-              <strong>
-                {scheduledDate} · {timeSlot}
-              </strong>
+
+            <div
+              style={{
+                display: 'grid',
+                gap: '10px',
+                fontSize: '13.5px',
+                paddingTop: '12px',
+                borderTop: '1px solid var(--cm-border)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                <span style={{ color: 'var(--cm-muted)' }}>Gói dịch vụ</span>
+                <strong style={{ textAlign: 'right' }}>
+                  {selectedPackage ? selectedPackage.name : 'Tiêu chuẩn'}
+                </strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                <span style={{ color: 'var(--cm-muted)' }}>Tiện ích thêm</span>
+                <strong>{selectedOptionIds.length} mục</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                <span style={{ color: 'var(--cm-muted)' }}>Lịch hẹn</span>
+                <strong className="ch-num" style={{ textAlign: 'right' }}>
+                  {scheduledDate} · {timeSlot}
+                </strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                <span style={{ color: 'var(--cm-muted)' }}>Thời lượng dự kiến</span>
+                <strong>~{estimatedDuration} phút</strong>
+              </div>
             </div>
-            <div style={{ paddingTop: '10px', borderTop: '1px solid var(--ch-tint-border)' }}>
-              <div className="ch-muted">Tạm tính</div>
-              <div
+
+            <div
+              style={{
+                paddingTop: '14px',
+                borderTop: '1px solid var(--cm-border)',
+                display: 'flex',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span style={{ fontSize: '13.5px', color: 'var(--cm-muted)' }}>Tạm tính</span>
+              <strong
                 className="ch-num"
-                style={{ fontSize: '22px', fontWeight: 800, color: 'var(--ch-blue)' }}
+                style={{ fontSize: '24px', fontWeight: 800, color: 'var(--cm-primary)' }}
               >
                 {formatVnd(estimatedTotal)}
-              </div>
-              <div className="ch-muted">Thời lượng dự kiến: {estimatedDuration} phút</div>
+              </strong>
             </div>
-          </div>
-        </aside>
+          </aside>
+        </div>
       </div>
-    </PageContainer>
+    </div>
   );
 }
 
 export default function BookingPage() {
   return (
     <ProtectedRoute>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading label="Đang tải trang đặt lịch..." />}>
         <BookingWizard />
       </Suspense>
     </ProtectedRoute>

@@ -2,39 +2,39 @@ import React from 'react';
 
 export const CLEANHOME_TOKENS = {
   // Premium Home Service & Modern Commerce (Ivory / Forest / Sage / Warm White / Charcoal)
-  ink: '#242A27',
-  blue: '#183F35',
-  blueHover: '#112E26',
-  deepBlue: '#0F2620',
-  softBlue: '#DCE8DC',
-  tintBg: '#DCE8DC',
-  tintBorder: '#BDD3BE',
+  ink: '#0F172A',
+  blue: '#2563EB',
+  blueHover: '#1D4ED8',
+  deepBlue: '#082D4D',
+  softBlue: '#DBEAFE',
+  tintBg: '#DBEAFE',
+  tintBorder: '#BFDBFE',
 
   // Dark Forest Surfaces
-  navy: '#183F35',
-  navyLine: '#28564A',
-  navyMuted: '#C8DDD3',
+  navy: '#0F4C81',
+  navyLine: '#1D5E96',
+  navyMuted: '#BFDBFE',
 
   // Backgrounds & Borders
-  bgMain: '#F8F8F3',
-  bgSecondary: '#EEF3EC',
+  bgMain: '#F4F7FB',
+  bgSecondary: '#EFF6FF',
   surface: '#FFFFFF',
-  surfaceAlt: '#F8F8F3',
-  surfaceSubtle: '#F8F8F3',
-  line: '#DFDDD4',
-  lineStrong: '#C8C5B9',
+  surfaceAlt: '#F4F7FB',
+  surfaceSubtle: '#F4F7FB',
+  line: '#DCE5F0',
+  lineStrong: '#CBD5E1',
 
   // Typography
-  body: '#39433E',
-  muted: '#58655F',
-  mutedLight: '#6E7B74',
+  body: '#334155',
+  muted: '#475569',
+  mutedLight: '#64748B',
 
   // Semantic
-  success: '#183F35',
+  success: '#059669',
   warning: '#9A5B13',
   danger: '#B42318',
   info: '#1D4ED8',
-  accent: '#C95B3C',
+  accent: '#2563EB',
 } as const;
 
 export interface BrandMarkProps {

@@ -1,54 +1,54 @@
 :root {
-  /* 1. Premium Home Service & Modern Commerce Palette (Ivory / Forest / Sage / Charcoal — Zero Gradients) */
-  --ch-ivory: #f8f8f3;
-  --ch-forest: #183f35;
-  --ch-forest-hover: #112e26;
-  --ch-forest-deep: #0f2620;
-  --ch-sage: #dce8dc;
-  --ch-sage-border: #bdd3be;
+  /* 1. CleanHome 2.0 White & Ocean/Cobalt Blue Design System (100% Flat — Zero Gradients) */
+  --ch-ivory: #f4f7fb;
+  --ch-forest: #0f4c81;
+  --ch-forest-hover: #0b3960;
+  --ch-forest-deep: #082d4d;
+  --ch-sage: #dbeafe;
+  --ch-sage-border: #bfdbfe;
   --ch-warm-white: #ffffff;
-  --ch-charcoal: #242a27;
-  --ch-accent: #c95b3c;
-  --ch-accent-hover: #ad492d;
+  --ch-charcoal: #0f172a;
+  --ch-accent: #2563eb;
+  --ch-accent-hover: #1d4ed8;
 
-  /* Compatibility brand tokens mapped cleanly to the new system */
-  --ch-ink: #242a27;
-  --ch-blue: #183f35;
-  --ch-blue-hover: #112e26;
-  --ch-blue-text: #183f35;
-  --ch-navy: #183f35;
-  --ch-navy-line: #28564a;
-  --ch-navy-muted: #c8ddd3;
+  /* Core brand & surface tokens */
+  --ch-ink: #0f172a;
+  --ch-blue: #2563eb;
+  --ch-blue-hover: #1d4ed8;
+  --ch-blue-text: #0f4c81;
+  --ch-navy: #0f4c81;
+  --ch-navy-line: #1d5e96;
+  --ch-navy-muted: #bfdbfe;
   --ch-surface: #ffffff;
-  --ch-surface-alt: #f8f8f3;
-  --ch-line: #dfddd4;
-  --ch-muted: #58655f;
-  --ch-tint-bg: #dce8dc;
-  --ch-tint-border: #bdd3be;
+  --ch-surface-alt: #f4f7fb;
+  --ch-line: #dce5f0;
+  --ch-muted: #475569;
+  --ch-tint-bg: #eff6ff;
+  --ch-tint-border: #bfdbfe;
 
-  --ch-deep-blue: #0f2620;
-  --ch-blue-light: #dce8dc;
-  --ch-bg: #f8f8f3;
-  --ch-bg-secondary: #eef3ec;
-  --ch-surface-subtle: #f8f8f3;
-  --ch-border: #dfddd4;
-  --ch-border-strong: #c8c5b9;
-  --ch-text: #242a27;
-  --ch-body: #39433e;
-  --ch-text-muted: #58655f;
-  --ch-muted-light: #6e7b74;
+  --ch-deep-blue: #082d4d;
+  --ch-blue-light: #dbeafe;
+  --ch-bg: #f4f7fb;
+  --ch-bg-secondary: #eff6ff;
+  --ch-surface-subtle: #f4f7fb;
+  --ch-border: #dce5f0;
+  --ch-border-strong: #cbd5e1;
+  --ch-text: #0f172a;
+  --ch-body: #334155;
+  --ch-text-muted: #475569;
+  --ch-muted-light: #64748b;
 
   /* 2. Semantic Status */
-  --ch-success: #183f35;
-  --ch-success-bg: #dce8dc;
-  --ch-success-border: #b3cfb4;
-  --ch-warn: #9a5b13;
-  --ch-warn-bg: #fdf6e7;
-  --ch-warn-border: #eed29a;
-  --ch-warning: #9a5b13;
-  --ch-danger: #b42318;
-  --ch-danger-bg: #fef3f2;
-  --ch-danger-border: #fecdca;
+  --ch-success: #059669;
+  --ch-success-bg: #ecfdf5;
+  --ch-success-border: #a7f3d0;
+  --ch-warn: #b45309;
+  --ch-warn-bg: #fffbeb;
+  --ch-warn-border: #fde68a;
+  --ch-warning: #b45309;
+  --ch-danger: #dc2626;
+  --ch-danger-bg: #fef2f2;
+  --ch-danger-border: #fecaca;
   --ch-info: #1d4ed8;
   --ch-info-bg: #eff6ff;
   --ch-info-border: #bfdbfe;
@@ -76,17 +76,17 @@
   --ch-sp-10: 40px;
   --ch-sp-12: 48px;
 
-  /* 5. Radius & Soft Editorial Elevation */
+  /* 5. Radius & Clean Elevation */
   --ch-rad-sm: 6px;
   --ch-rad-md: 10px;
   --ch-rad-lg: 14px;
   --ch-rad-xl: 18px;
   --ch-rad-pill: 999px;
-  --ch-shadow-sm: 0 2px 6px rgba(36, 42, 39, 0.05);
-  --ch-shadow-md: 0 10px 24px rgba(36, 42, 39, 0.08);
-  --ch-shadow-lg: 0 22px 48px rgba(15, 38, 32, 0.22);
-  --ch-shadow-cta: 0 6px 16px rgba(24, 63, 53, 0.2);
-  --ch-ring-focus: 0 0 0 3px rgba(24, 63, 53, 0.22);
+  --ch-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+  --ch-shadow-md: 0 10px 24px rgba(15, 23, 42, 0.08);
+  --ch-shadow-lg: 0 22px 48px rgba(15, 76, 129, 0.18);
+  --ch-shadow-cta: 0 6px 16px rgba(37, 99, 235, 0.22);
+  --ch-ring-focus: 0 0 0 3px rgba(37, 99, 235, 0.22);
 
   /* 6. Motion & Layers */
   --ch-ease: cubic-bezier(0.16, 1, 0.3, 1);

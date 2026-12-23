@@ -439,12 +439,7 @@
 /* Shimmer Skeleton */
 .ch-skeleton {
   border-radius: var(--ch-rad-sm);
-  background: linear-gradient(
-    90deg,
-    var(--ch-surface-alt) 25%,
-    var(--ch-line) 50%,
-    var(--ch-surface-alt) 75%
-  );
+  background: var(--ch-bg-secondary);
   background-size: 200% 100%;
   animation: ch-shimmer 1.4s ease-in-out infinite;
 }

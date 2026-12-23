@@ -61,11 +61,11 @@ export function RevenueAreaChart({ data }: { data: RevenuePoint[] }) {
         }}
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ width: 12, height: 3, background: '#102A43', display: 'inline-block' }} />
+          <span style={{ width: 12, height: 3, background: '#242A27', display: 'inline-block' }} />
           Tổng doanh thu
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ width: 12, height: 3, background: '#1769AA', display: 'inline-block' }} />
+          <span style={{ width: 12, height: 3, background: '#183F35', display: 'inline-block' }} />
           Dịch vụ
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -73,7 +73,7 @@ export function RevenueAreaChart({ data }: { data: RevenuePoint[] }) {
             style={{
               width: 12,
               height: 0,
-              borderTop: '2px dashed #16A36A',
+              borderTop: '2px dashed #C95B3C',
               display: 'inline-block',
             }}
           />
@@ -96,25 +96,25 @@ export function RevenueAreaChart({ data }: { data: RevenuePoint[] }) {
               y1={y}
               x2={width - padX}
               y2={y}
-              stroke="#E2E8F0"
+              stroke="#DFDDD4"
               strokeDasharray="3 3"
             />
           );
         })}
 
-        <path d={areaPath} fill="rgba(23, 105, 170, 0.12)" />
-        <path d={totalPath} fill="none" stroke="#102A43" strokeWidth="2.5" />
-        <path d={servicePath} fill="none" stroke="#1769AA" strokeWidth="2" />
-        <path d={productPath} fill="none" stroke="#16A36A" strokeWidth="2" strokeDasharray="5 4" />
+        <path d={areaPath} fill="#DCE8DC" fillOpacity="0.6" />
+        <path d={totalPath} fill="none" stroke="#242A27" strokeWidth="2.5" />
+        <path d={servicePath} fill="none" stroke="#183F35" strokeWidth="2" />
+        <path d={productPath} fill="none" stroke="#C95B3C" strokeWidth="2" strokeDasharray="5 4" />
 
         {data.map((d, i) => (
           <g key={d.date}>
             <circle
               cx={getX(i)}
               cy={getY(d.totalRevenue)}
-              r={hoverIdx === i ? 5 : 3.5}
-              fill="#1769AA"
-              stroke="#fff"
+              r={hoverIdx === i ? 5.5 : 3.5}
+              fill="#183F35"
+              stroke="#FFFFFF"
               strokeWidth="1.5"
               style={{ cursor: 'pointer' }}
               onMouseEnter={() => setHoverIdx(i)}
@@ -130,11 +130,12 @@ export function RevenueAreaChart({ data }: { data: RevenuePoint[] }) {
             marginTop: '8px',
             padding: '8px 12px',
             borderRadius: '8px',
-            background: '#EAF4FC',
+            background: '#DCE8DC',
             fontSize: '12px',
             display: 'flex',
             gap: '16px',
             flexWrap: 'wrap',
+            color: '#242A27',
           }}
         >
           <strong>Ngày {activePoint.date}:</strong>
@@ -148,7 +149,7 @@ export function RevenueAreaChart({ data }: { data: RevenuePoint[] }) {
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: '11px',
-            color: '#64748B',
+            color: '#58655F',
             marginTop: '4px',
           }}
         >
@@ -160,9 +161,85 @@ export function RevenueAreaChart({ data }: { data: RevenuePoint[] }) {
   );
 }
 
+export function RevenueDonutChart({
+  serviceRevenue,
+  productRevenue,
+}: {
+  serviceRevenue: number;
+  productRevenue: number;
+}) {
+  const total = Math.max(0, serviceRevenue) + Math.max(0, productRevenue);
+  if (total <= 0) {
+    return (
+      <p className="ch-muted" style={{ padding: '20px 0', textAlign: 'center', margin: 0 }}>
+        Chưa có dữ liệu cơ cấu doanh thu trong khoảng thời gian này.
+      </p>
+    );
+  }
+  const r = 54;
+  const circ = 2 * Math.PI * r;
+  const svcLen = (serviceRevenue / total) * circ;
+  const prdLen = (productRevenue / total) * circ;
+  const svcPct = Math.round((serviceRevenue / total) * 100);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+      <svg width="144" height="144" viewBox="0 0 144 144" role="img" aria-label="Tỷ trọng doanh thu">
+        <circle cx="72" cy="72" r={r} fill="none" stroke="#DFDDD4" strokeWidth="20" />
+        <circle
+          cx="72"
+          cy="72"
+          r={r}
+          fill="none"
+          stroke="#183F35"
+          strokeWidth="20"
+          strokeDasharray={`${svcLen.toFixed(1)} ${circ.toFixed(1)}`}
+          transform="rotate(-90 72 72)"
+        />
+        <circle
+          cx="72"
+          cy="72"
+          r={r}
+          fill="none"
+          stroke="#C95B3C"
+          strokeWidth="20"
+          strokeDasharray={`${prdLen.toFixed(1)} ${circ.toFixed(1)}`}
+          strokeDashoffset={(-svcLen).toFixed(1)}
+          transform="rotate(-90 72 72)"
+        />
+        <text x="72" y="70" textAnchor="middle" fontSize="17" fontWeight="800" fill="#242A27">
+          {svcPct}%
+        </text>
+        <text x="72" y="86" textAnchor="middle" fontSize="11" fontWeight="600" fill="#58655F">
+          Dịch vụ
+        </text>
+      </svg>
+      <div
+        style={{
+          width: '100%',
+          display: 'flex',
+          justifyContent: 'space-around',
+          fontSize: '12.5px',
+          flexWrap: 'wrap',
+          gap: '8px',
+        }}
+      >
+        <span>
+          <strong style={{ color: '#183F35' }}>Dịch vụ:</strong>{' '}
+          {serviceRevenue.toLocaleString('vi-VN')} đ
+        </span>
+        <span>
+          <strong style={{ color: '#C95B3C' }}>Sản phẩm:</strong>{' '}
+          {productRevenue.toLocaleString('vi-VN')} đ
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function HorizontalBreakdownBars({
   items,
-  color = '#1769AA',
+  color = '#183F35',
 }: {
   items: Array<{ label: string; count: number }>;
   color?: string;
@@ -189,7 +266,7 @@ export function HorizontalBreakdownBars({
           <div
             style={{
               height: '8px',
-              background: '#E2E8F0',
+              background: '#EEF3EC',
               borderRadius: '999px',
               overflow: 'hidden',
             }}
@@ -200,6 +277,7 @@ export function HorizontalBreakdownBars({
                 height: '100%',
                 background: color,
                 borderRadius: '999px',
+                transition: 'width 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
               }}
             />
           </div>

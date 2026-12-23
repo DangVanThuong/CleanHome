@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ProductOrderDto } from '@cleanhome/contracts';
 import {
+  ChConfirmDialog,
+  ChSideDrawer,
   StatusBadge,
   translatePaymentMethod,
   translateStatusLabel,
@@ -26,8 +28,15 @@ export default function AdminProductOrdersPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  const [detailOrder, setDetailOrder] = useState<ProductOrderDto | null>(null);
+  const [pendingAction, setPendingAction] = useState<{
+    order: ProductOrderDto;
+    nextStatus: string;
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -46,15 +55,25 @@ export default function AdminProductOrdersPage() {
     void loadData();
   }, [loadData]);
 
-  async function handleStatusUpdate(orderId: number, status: string) {
+  async function executeStatusUpdate() {
+    if (!pendingAction || submitting) return;
+    setSubmitting(true);
     setError(null);
     setMessage(null);
     try {
-      await adminService.updateProductOrderStatus(orderId, status);
-      setMessage(`Đã cập nhật trạng thái đơn #${orderId} sang ${translateStatusLabel(status)}.`);
+      await adminService.updateProductOrderStatus(
+        pendingAction.order.id,
+        pendingAction.nextStatus,
+      );
+      setMessage(
+        `Đã cập nhật trạng thái đơn ${pendingAction.order.orderCode} sang ${translateStatusLabel(pendingAction.nextStatus)}.`,
+      );
+      setPendingAction(null);
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái đơn.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -82,7 +101,7 @@ export default function AdminProductOrdersPage() {
         <div>
           <h1 style={{ margin: '0 0 4px', fontSize: '20px' }}>Quản lý đơn sản phẩm</h1>
           <p className="ch-muted" style={{ margin: 0 }}>
-            Xác nhận đơn mua sản phẩm và theo dõi trạng thái thanh toán.
+            Xác nhận đơn mua sản phẩm, kiểm tra chi tiết và theo dõi trạng thái thanh toán.
           </p>
         </div>
         <div style={{ minWidth: '240px' }}>
@@ -150,17 +169,24 @@ export default function AdminProductOrdersPage() {
                     <StatusBadge status={order.paymentStatus} />
                   </td>
                   <td>
-                    {order.orderStatus === 'PENDING' ? (
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       <button
                         type="button"
-                        className="ch-btn ch-btn-primary"
-                        onClick={() => void handleStatusUpdate(order.id, 'CONFIRMED')}
+                        className="ch-btn ch-btn-secondary"
+                        onClick={() => setDetailOrder(order)}
                       >
-                        Xác nhận đơn
+                        Chi tiết
                       </button>
-                    ) : (
-                      <span className="ch-muted">—</span>
-                    )}
+                      {order.orderStatus === 'PENDING' ? (
+                        <button
+                          type="button"
+                          className="ch-btn ch-btn-primary"
+                          onClick={() => setPendingAction({ order, nextStatus: 'CONFIRMED' })}
+                        >
+                          Xác nhận đơn
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -168,6 +194,84 @@ export default function AdminProductOrdersPage() {
           </table>
         </div>
       )}
+
+      <ChConfirmDialog
+        open={pendingAction !== null}
+        onClose={() => setPendingAction(null)}
+        onConfirm={executeStatusUpdate}
+        loading={submitting}
+        badge="Cập nhật đơn sản phẩm"
+        title={`Chuyển đơn ${pendingAction?.order.orderCode ?? ''} sang ${translateStatusLabel(pendingAction?.nextStatus ?? '')}?`}
+        description="Hệ thống sẽ cập nhật trạng thái đơn sản phẩm trực tiếp qua Order Service theo đúng state machine hiện có."
+        confirmLabel="Xác nhận cập nhật"
+      />
+
+      <ChSideDrawer
+        open={detailOrder !== null}
+        onClose={() => setDetailOrder(null)}
+        badge="Chi tiết đơn sản phẩm"
+        title={detailOrder?.orderCode ?? ''}
+        subtitle={
+          detailOrder
+            ? `Ngày đặt: ${new Date(detailOrder.createdAt).toLocaleString('vi-VN')}`
+            : undefined
+        }
+      >
+        {detailOrder ? (
+          <div style={{ display: 'grid', gap: '12px', fontSize: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="ch-muted">Trạng thái đơn</span>
+              <StatusBadge status={detailOrder.orderStatus} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="ch-muted">Thanh toán</span>
+              <StatusBadge status={detailOrder.paymentStatus} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="ch-muted">Phương thức</span>
+              <strong>{translatePaymentMethod(detailOrder.paymentMethod ?? '')}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="ch-muted">Tổng thanh toán</span>
+              <strong className="ch-num">
+                {Number(detailOrder.totalAmount).toLocaleString('vi-VN')} đ
+              </strong>
+            </div>
+            {detailOrder.items && detailOrder.items.length > 0 ? (
+              <div
+                style={{
+                  padding: '12px',
+                  borderRadius: '10px',
+                  background: 'var(--ch-ivory)',
+                  border: '1px solid var(--ch-line)',
+                }}
+              >
+                <div className="ch-muted" style={{ fontSize: '12px', marginBottom: '8px' }}>
+                  Danh sách sản phẩm ({detailOrder.items.length})
+                </div>
+                {detailOrder.items.map((it) => (
+                  <div
+                    key={it.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      padding: '6px 0',
+                      borderBottom: '1px dashed var(--ch-line)',
+                    }}
+                  >
+                    <span>
+                      {it.productNameSnapshot} ({it.skuSnapshot}) × {it.quantity}
+                    </span>
+                    <strong className="ch-num">
+                      {Number(it.lineTotal).toLocaleString('vi-VN')} đ
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </ChSideDrawer>
     </AdminShell>
   );
 }

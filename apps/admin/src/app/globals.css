@@ -882,3 +882,113 @@ body {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* === CleanHome 2.0 Master Redesign — Ivory / Forest / Sage / Charcoal (Zero Gradients) === */
+:root {
+  --ch-ivory: #f8f8f3;
+  --ch-forest: #183f35;
+  --ch-forest-hover: #112e26;
+  --ch-sage: #dce8dc;
+  --ch-charcoal: #242a27;
+  --ch-accent: #c95b3c;
+  --ch-bg: #f8f8f3;
+  --ch-surface: #ffffff;
+  --ch-surface-alt: #f8f8f3;
+  --ch-text: #242a27;
+  --ch-ink: #242a27;
+  --ch-muted: #58655f;
+  --ch-line: #dfddd4;
+  --ch-border: #dfddd4;
+  --ch-blue: #183f35;
+  --ch-blue-hover: #112e26;
+  --ch-tint-bg: #dce8dc;
+  --ch-tint-border: #bdd3be;
+}
+html, body {
+  background-color: #f8f8f3 !important;
+  color: #242a27;
+  overflow-x: hidden;
+}
+.ch-card {
+  background: #ffffff;
+  border: 1.5px solid #dfddd4;
+  border-radius: 12px;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.ch-card:hover {
+  border-color: #bdd3be;
+  box-shadow: 0 8px 22px rgba(24, 63, 53, 0.06);
+}
+.ch-btn {
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease;
+}
+.ch-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.ch-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.ch-btn-primary {
+  background: #183f35 !important;
+  border-color: #183f35 !important;
+  color: #ffffff !important;
+}
+.ch-btn-primary:hover:not(:disabled) {
+  background: #112e26 !important;
+  border-color: #112e26 !important;
+}
+.ch-btn-secondary {
+  background: #ffffff;
+  border: 1.5px solid #c8c5b9;
+  color: #242a27;
+}
+.ch-btn-secondary:hover:not(:disabled) {
+  background: #dce8dc;
+  border-color: #183f35;
+  color: #183f35;
+}
+.ch-input:focus, .ch-select:focus, .ch-textarea:focus {
+  outline: none;
+  border-color: #183f35 !important;
+  box-shadow: 0 0 0 3px rgba(24, 63, 53, 0.18) !important;
+}
+
+/* Admin Portal: Vertical Forest Sidebar + Enterprise SaaS Dashboard */
+.ch-admin-sidebar, .ch-admin-drawer {
+  background: #183f35 !important;
+  border-right: 2px solid #0f2620 !important;
+  color: #ffffff !important;
+}
+.ch-admin-nav-heading {
+  color: #a8c7bc !important;
+}
+.ch-admin-nav-link {
+  color: #dce8dc !important;
+  border-radius: 8px;
+  transition: background 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease;
+}
+.ch-admin-nav-link:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+  transform: translateX(3px);
+}
+.ch-admin-nav-link.is-active {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  border-left: 3.5px solid #c95b3c;
+}
+.ch-admin-header {
+  background: #ffffff !important;
+  border-bottom: 1.5px solid #dfddd4 !important;
+}
+.ch-admin-main {
+  animation: chPageEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ch-table thead th {
+  background: #f8f8f3 !important;
+  color: #58655f !important;
+  border-bottom: 1.5px solid #dfddd4 !important;
+}
+.ch-table tbody tr:hover {
+  background: #f8f8f3 !important;
+}

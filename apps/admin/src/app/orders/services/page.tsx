@@ -1,8 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { ServiceOrderDto, StaffProfileDto } from '@cleanhome/contracts';
-import { StatusBadge, UiLoader, UiSearchInput } from '@cleanhome/ui';
+import {
+  ChConfirmDialog,
+  ChModal,
+  ChSideDrawer,
+  StatusBadge,
+  UiLoader,
+  UiSearchInput,
+} from '@cleanhome/ui';
 import { AdminShell } from '@/components/admin-shell';
 import { adminService } from '@/services/admin.service';
 
@@ -18,12 +25,17 @@ const FILTER_TABS = [
 export default function AdminServiceOrdersPage() {
   const [orders, setOrders] = useState<ServiceOrderDto[]>([]);
   const [staffList, setStaffList] = useState<StaffProfileDto[]>([]);
-  const [selectedStaff, setSelectedStaff] = useState<Record<number, number>>({});
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  const [detailOrder, setDetailOrder] = useState<ServiceOrderDto | null>(null);
+  const [confirmOrder, setConfirmOrder] = useState<ServiceOrderDto | null>(null);
+  const [assignOrder, setAssignOrder] = useState<ServiceOrderDto | null>(null);
+  const [assignStaffId, setAssignStaffId] = useState<string>('');
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -46,29 +58,42 @@ export default function AdminServiceOrdersPage() {
     void loadData();
   }, [loadData]);
 
-  async function handleConfirm(orderId: number) {
+  async function handleConfirmOrder() {
+    if (!confirmOrder || submitting) return;
+    setSubmitting(true);
     setError(null);
     setMessage(null);
     try {
-      await adminService.updateServiceOrderStatus(orderId, 'CONFIRMED');
-      setMessage(`Đã xác nhận đơn dịch vụ #${orderId}.`);
+      await adminService.updateServiceOrderStatus(confirmOrder.id, 'CONFIRMED');
+      setMessage(`Đã xác nhận đơn dịch vụ ${confirmOrder.orderCode}.`);
+      setConfirmOrder(null);
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể xác nhận đơn dịch vụ.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
-  async function handleAssign(orderId: number) {
-    const staffId = selectedStaff[orderId];
-    if (!staffId) return;
+  async function handleAssignSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!assignOrder || !assignStaffId || submitting) return;
+    setSubmitting(true);
     setError(null);
     setMessage(null);
     try {
-      await adminService.assignStaffToOrder({ serviceOrderId: orderId, staffId });
-      setMessage(`Đã phân công nhân viên #${staffId} cho đơn #${orderId}.`);
+      await adminService.assignStaffToOrder({
+        serviceOrderId: assignOrder.id,
+        staffId: Number(assignStaffId),
+      });
+      setMessage(`Đã phân công nhân viên #${assignStaffId} cho đơn ${assignOrder.orderCode}.`);
+      setAssignOrder(null);
+      setAssignStaffId('');
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể phân công nhân viên.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -96,7 +121,7 @@ export default function AdminServiceOrdersPage() {
         <div>
           <h1 style={{ margin: '0 0 4px', fontSize: '20px' }}>Quản lý đơn dịch vụ</h1>
           <p className="ch-muted" style={{ margin: 0 }}>
-            Xác nhận lịch hẹn và phân công nhân viên vệ sinh phù hợp.
+            Xác nhận lịch hẹn và mở biểu mẫu phân công nhân viên vệ sinh phù hợp.
           </p>
         </div>
         <div style={{ minWidth: '240px' }}>
@@ -145,7 +170,7 @@ export default function AdminServiceOrdersPage() {
                 <th>Thời gian</th>
                 <th>Tổng tiền</th>
                 <th>Trạng thái</th>
-                <th>Điều phối</th>
+                <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -160,47 +185,35 @@ export default function AdminServiceOrdersPage() {
                     <StatusBadge status={order.orderStatus} />
                   </td>
                   <td>
-                    {order.orderStatus === 'PENDING' ? (
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       <button
                         type="button"
-                        className="ch-btn ch-btn-primary"
-                        onClick={() => void handleConfirm(order.id)}
+                        className="ch-btn ch-btn-secondary"
+                        onClick={() => setDetailOrder(order)}
                       >
-                        Xác nhận đơn
+                        Chi tiết
                       </button>
-                    ) : order.orderStatus === 'CONFIRMED' || order.orderStatus === 'ASSIGNED' ? (
-                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                        <select
-                          className="ch-select"
-                          aria-label={`Chọn nhân viên cho đơn ${order.orderCode}`}
-                          style={{ maxWidth: '180px' }}
-                          value={selectedStaff[order.id] ?? ''}
-                          onChange={(e) =>
-                            setSelectedStaff((prev) => ({
-                              ...prev,
-                              [order.id]: Number(e.target.value),
-                            }))
-                          }
-                        >
-                          <option value="">Chọn nhân viên</option>
-                          {staffList.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.fullName} ({s.staffCode})
-                            </option>
-                          ))}
-                        </select>
+                      {order.orderStatus === 'PENDING' ? (
                         <button
                           type="button"
                           className="ch-btn ch-btn-primary"
-                          disabled={!selectedStaff[order.id]}
-                          onClick={() => void handleAssign(order.id)}
+                          onClick={() => setConfirmOrder(order)}
                         >
-                          Phân công
+                          Xác nhận đơn
                         </button>
-                      </div>
-                    ) : (
-                      <span className="ch-muted">—</span>
-                    )}
+                      ) : order.orderStatus === 'CONFIRMED' || order.orderStatus === 'ASSIGNED' ? (
+                        <button
+                          type="button"
+                          className="ch-btn ch-btn-primary"
+                          onClick={() => {
+                            setAssignOrder(order);
+                            setAssignStaffId('');
+                          }}
+                        >
+                          Phân công nhân viên
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -208,6 +221,134 @@ export default function AdminServiceOrdersPage() {
           </table>
         </div>
       )}
+
+      <ChConfirmDialog
+        open={confirmOrder !== null}
+        onClose={() => setConfirmOrder(null)}
+        onConfirm={handleConfirmOrder}
+        loading={submitting}
+        badge="Xác nhận đơn dịch vụ"
+        title={`Xác nhận đơn ${confirmOrder?.orderCode ?? ''}?`}
+        description="Sau khi xác nhận (CONFIRMED), bạn có thể tiến hành phân công nhân viên vệ sinh cho ca làm này."
+        confirmLabel="Xác nhận đơn"
+      />
+
+      <ChModal
+        open={assignOrder !== null}
+        onClose={() => setAssignOrder(null)}
+        badge="Điều phối nhân viên"
+        title={`Phân công nhân viên — ${assignOrder?.orderCode ?? ''}`}
+        subtitle={
+          assignOrder
+            ? `Lịch hẹn: ${new Date(assignOrder.scheduledStartAt).toLocaleString('vi-VN')}`
+            : undefined
+        }
+        size="md"
+      >
+        <form onSubmit={(e) => void handleAssignSubmit(e)} style={{ display: 'grid', gap: '14px' }}>
+          <div>
+            <label
+              htmlFor="admin-assign-staff-select"
+              style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}
+            >
+              Chọn nhân viên phụ trách *
+            </label>
+            <select
+              id="admin-assign-staff-select"
+              className="ch-select"
+              value={assignStaffId}
+              onChange={(e) => setAssignStaffId(e.target.value)}
+              required
+            >
+              <option value="">-- Chọn nhân viên --</option>
+              {staffList.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.fullName} ({s.staffCode}) — {s.workStatus}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <button
+              type="button"
+              className="ch-btn ch-btn-secondary"
+              onClick={() => setAssignOrder(null)}
+              disabled={submitting}
+            >
+              Hủy bỏ
+            </button>
+            <button
+              type="submit"
+              className="ch-btn ch-btn-primary"
+              disabled={!assignStaffId || submitting}
+            >
+              {submitting ? 'Đang phân công...' : 'Xác nhận phân công'}
+            </button>
+          </div>
+        </form>
+      </ChModal>
+
+      <ChSideDrawer
+        open={detailOrder !== null}
+        onClose={() => setDetailOrder(null)}
+        badge="Chi tiết đơn dịch vụ"
+        title={detailOrder?.orderCode ?? ''}
+        subtitle={
+          detailOrder
+            ? `Khởi tạo: ${new Date(detailOrder.createdAt).toLocaleString('vi-VN')}`
+            : undefined
+        }
+      >
+        {detailOrder ? (
+          <div style={{ display: 'grid', gap: '12px', fontSize: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="ch-muted">Trạng thái đơn</span>
+              <StatusBadge status={detailOrder.orderStatus} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="ch-muted">Thanh toán</span>
+              <StatusBadge status={detailOrder.paymentStatus} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="ch-muted">Tổng chi phí</span>
+              <strong className="ch-num">
+                {Number(detailOrder.totalAmount).toLocaleString('vi-VN')} đ
+              </strong>
+            </div>
+            <div
+              style={{
+                padding: '12px',
+                borderRadius: '10px',
+                background: 'var(--ch-ivory)',
+                border: '1px solid var(--ch-line)',
+              }}
+            >
+              <div className="ch-muted" style={{ fontSize: '12px', marginBottom: '4px' }}>
+                Thời gian thực hiện
+              </div>
+              <strong>
+                {new Date(detailOrder.scheduledStartAt).toLocaleString('vi-VN')} →{' '}
+                {new Date(detailOrder.scheduledEndAt).toLocaleString('vi-VN')}
+              </strong>
+            </div>
+            {detailOrder.customerNote ? (
+              <div
+                style={{
+                  padding: '12px',
+                  borderRadius: '10px',
+                  background: 'var(--ch-ivory)',
+                  border: '1px solid var(--ch-line)',
+                }}
+              >
+                <div className="ch-muted" style={{ fontSize: '12px', marginBottom: '4px' }}>
+                  Ghi chú khách hàng
+                </div>
+                <div>{detailOrder.customerNote}</div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </ChSideDrawer>
     </AdminShell>
   );
 }

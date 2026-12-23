@@ -1,59 +1,71 @@
 :root {
-  /* 1. Màu thương hiệu & bề mặt (đồng bộ 1:1 với CLEANHOME_TOKENS) */
-  --ch-ink: #16263e;
-  --ch-blue: #2563eb;
-  --ch-blue-hover: #1d4ed8;
-  --ch-blue-text: #1e3a8a;
-  --ch-navy: #0f1f3d;
-  --ch-navy-line: #2a3b5e;
-  --ch-navy-muted: #c7d4ec;
+  /* 1. Premium Home Service & Modern Commerce Palette (Ivory / Forest / Sage / Charcoal — Zero Gradients) */
+  --ch-ivory: #f8f8f3;
+  --ch-forest: #183f35;
+  --ch-forest-hover: #112e26;
+  --ch-forest-deep: #0f2620;
+  --ch-sage: #dce8dc;
+  --ch-sage-border: #bdd3be;
+  --ch-warm-white: #ffffff;
+  --ch-charcoal: #242a27;
+  --ch-accent: #c95b3c;
+  --ch-accent-hover: #ad492d;
+
+  /* Compatibility brand tokens mapped cleanly to the new system */
+  --ch-ink: #242a27;
+  --ch-blue: #183f35;
+  --ch-blue-hover: #112e26;
+  --ch-blue-text: #183f35;
+  --ch-navy: #183f35;
+  --ch-navy-line: #28564a;
+  --ch-navy-muted: #c8ddd3;
   --ch-surface: #ffffff;
-  --ch-surface-alt: #f4f6fa;
-  --ch-line: #dbe2ee;
-  --ch-muted: #4b5b73;
-  --ch-tint-bg: #eaf1ff;
-  --ch-tint-border: #bfdbfe;
+  --ch-surface-alt: #f8f8f3;
+  --ch-line: #dfddd4;
+  --ch-muted: #58655f;
+  --ch-tint-bg: #dce8dc;
+  --ch-tint-border: #bdd3be;
 
-  /* Compatibility aliases */
-  --ch-deep-blue: #1e3a8a;
-  --ch-blue-light: #eaf1ff;
-  --ch-bg: #f4f6fa;
-  --ch-bg-secondary: #eaf1ff;
-  --ch-surface-subtle: #f4f6fa;
-  --ch-border: #dbe2ee;
-  --ch-border-strong: #bfdbfe;
-  --ch-text: #16263e;
-  --ch-body: #334155;
-  --ch-text-muted: #4b5b73;
-  --ch-muted-light: #64748b;
+  --ch-deep-blue: #0f2620;
+  --ch-blue-light: #dce8dc;
+  --ch-bg: #f8f8f3;
+  --ch-bg-secondary: #eef3ec;
+  --ch-surface-subtle: #f8f8f3;
+  --ch-border: #dfddd4;
+  --ch-border-strong: #c8c5b9;
+  --ch-text: #242a27;
+  --ch-body: #39433e;
+  --ch-text-muted: #58655f;
+  --ch-muted-light: #6e7b74;
 
-  /* 2. Màu trạng thái nghiệp vụ (Semantic Status) */
-  --ch-success: #0f766e;
-  --ch-success-bg: #ecfdf5;
-  --ch-success-border: #a7f3d0;
-  --ch-warn: #b45309;
-  --ch-warn-bg: #fffbeb;
-  --ch-warn-border: #fde68a;
-  --ch-warning: #b45309;
-  --ch-danger: #b91c1c;
-  --ch-danger-bg: #fef2f2;
-  --ch-danger-border: #fecaca;
-  --ch-info: #1e40af;
+  /* 2. Semantic Status */
+  --ch-success: #183f35;
+  --ch-success-bg: #dce8dc;
+  --ch-success-border: #b3cfb4;
+  --ch-warn: #9a5b13;
+  --ch-warn-bg: #fdf6e7;
+  --ch-warn-border: #eed29a;
+  --ch-warning: #9a5b13;
+  --ch-danger: #b42318;
+  --ch-danger-bg: #fef3f2;
+  --ch-danger-border: #fecdca;
+  --ch-info: #1d4ed8;
   --ch-info-bg: #eff6ff;
   --ch-info-border: #bfdbfe;
 
-  /* 3. Kiểu chữ hỗ trợ tốt dấu tiếng Việt */
+  /* 3. Vietnamese-first Typography */
   --ch-font-sans: var(
     --font-sans,
     'Plus Jakarta Sans',
     'Be Vietnam Pro',
+    'Inter',
     system-ui,
     -apple-system,
     sans-serif
   );
   --ch-font-mono: var(--font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace);
 
-  /* 4. Thang khoảng cách (bội số 4px) */
+  /* 4. Spacing scale (4px steps) */
   --ch-sp-1: 4px;
   --ch-sp-2: 8px;
   --ch-sp-3: 12px;
@@ -64,26 +76,27 @@
   --ch-sp-10: 40px;
   --ch-sp-12: 48px;
 
-  /* 5. Bo góc & đổ bóng */
+  /* 5. Radius & Soft Editorial Elevation */
   --ch-rad-sm: 6px;
   --ch-rad-md: 10px;
   --ch-rad-lg: 14px;
-  --ch-rad-xl: 14px;
+  --ch-rad-xl: 18px;
   --ch-rad-pill: 999px;
-  --ch-shadow-sm: 0 1px 2px rgba(15, 31, 61, 0.06);
-  --ch-shadow-md: 0 8px 20px rgba(15, 31, 61, 0.08);
-  --ch-shadow-cta: 0 6px 16px rgba(37, 99, 235, 0.24);
-  --ch-ring-focus: 0 0 0 3px rgba(37, 99, 235, 0.22);
+  --ch-shadow-sm: 0 2px 6px rgba(36, 42, 39, 0.05);
+  --ch-shadow-md: 0 10px 24px rgba(36, 42, 39, 0.08);
+  --ch-shadow-lg: 0 22px 48px rgba(15, 38, 32, 0.22);
+  --ch-shadow-cta: 0 6px 16px rgba(24, 63, 53, 0.2);
+  --ch-ring-focus: 0 0 0 3px rgba(24, 63, 53, 0.22);
 
-  /* 6. Chuyển động & lớp hiển thị */
-  --ch-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* 6. Motion & Layers */
+  --ch-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ch-dur-fast: 150ms;
-  --ch-dur-base: 220ms;
+  --ch-dur-base: 240ms;
   --ch-z-sticky: 20;
   --ch-z-header: 30;
-  --ch-z-drawer: 40;
-  --ch-z-modal: 50;
-  --ch-z-tooltip: 60;
+  --ch-z-drawer: 50;
+  --ch-z-modal: 60;
+  --ch-z-tooltip: 70;
 }
 
 .ch-num,

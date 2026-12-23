@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { StaffLeaveRequestDto } from '@cleanhome/contracts';
-import { StatusBadge } from '@cleanhome/ui';
+import { ChModal, StatusBadge, UiEmptyState } from '@cleanhome/ui';
 import { StaffShell } from '@/components/staff-shell';
 import { staffService } from '@/services/staff.service';
 
@@ -12,6 +12,7 @@ export default function StaffLeaveRequestsPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const [modalOpen, setModalOpen] = useState(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
@@ -56,6 +57,7 @@ export default function StaffLeaveRequestsPage() {
       setStartDate('');
       setEndDate('');
       setReason('');
+      setModalOpen(false);
       setSuccess('Đã gửi yêu cầu nghỉ phép thành công.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tạo yêu cầu nghỉ phép.');
@@ -66,20 +68,99 @@ export default function StaffLeaveRequestsPage() {
 
   return (
     <StaffShell>
-      <h1 style={{ margin: '0 0 12px', fontSize: '20px' }}>Yêu cầu nghỉ phép</h1>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px',
+          flexWrap: 'wrap',
+          marginBottom: '16px',
+        }}
+      >
+        <div>
+          <h1 style={{ margin: '0 0 4px', fontSize: '20px' }}>Yêu cầu nghỉ phép</h1>
+          <p className="ch-muted" style={{ margin: 0 }}>
+            Gửi đơn xin nghỉ phép và theo dõi trạng thái phê duyệt từ quản trị viên.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="ch-btn ch-btn-primary"
+          onClick={() => {
+            setError(null);
+            setModalOpen(true);
+          }}
+        >
+          + Tạo yêu cầu nghỉ phép
+        </button>
+      </div>
 
       {error && <div className="ch-alert-error">{error}</div>}
       {success && <div className="ch-alert-success">{success}</div>}
 
-      <section className="ch-card" style={{ marginBottom: '16px' }}>
-        <h2 style={{ margin: '0 0 12px', fontSize: '16px' }}>Tạo yêu cầu mới</h2>
-        <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: '10px' }}>
+      {loading ? (
+        <div className="ch-staff-loading">Đang tải danh sách yêu cầu...</div>
+      ) : requests.length === 0 ? (
+        <UiEmptyState
+          title="Chưa có yêu cầu nghỉ phép nào"
+          description="Nhấn nút Tạo yêu cầu nghỉ phép để gửi lịch nghỉ dự kiến cho quản trị viên."
+          action={
+            <button
+              type="button"
+              className="ch-btn ch-btn-primary"
+              onClick={() => setModalOpen(true)}
+            >
+              + Tạo yêu cầu mới
+            </button>
+          }
+        />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {requests.map((req) => (
+            <div key={req.id} className="ch-card">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <strong>
+                  {new Date(req.startAt).toLocaleDateString('vi-VN')} →{' '}
+                  {new Date(req.endAt).toLocaleDateString('vi-VN')}
+                </strong>
+                <StatusBadge status={req.status} />
+              </div>
+              <p className="ch-muted" style={{ margin: '8px 0 0' }}>
+                Lý do: {req.reason}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ChModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        badge="Đơn xin nghỉ phép"
+        title="Tạo yêu cầu nghỉ phép mới"
+        subtitle="Yêu cầu sẽ được gửi ở trạng thái Chờ duyệt đến quản trị viên."
+        size="md"
+      >
+        <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: '12px' }}>
           <div className="ch-grid-2">
             <div>
-              <label style={{ display: 'block', fontSize: '13px', marginBottom: 4 }}>
-                Ngày bắt đầu
+              <label
+                htmlFor="leave-start"
+                style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '5px' }}
+              >
+                Ngày bắt đầu *
               </label>
               <input
+                id="leave-start"
                 type="date"
                 className="ch-input"
                 value={startDate}
@@ -88,10 +169,14 @@ export default function StaffLeaveRequestsPage() {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '13px', marginBottom: 4 }}>
-                Ngày kết thúc
+              <label
+                htmlFor="leave-end"
+                style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '5px' }}
+              >
+                Ngày kết thúc *
               </label>
               <input
+                id="leave-end"
                 type="date"
                 className="ch-input"
                 value={endDate}
@@ -101,50 +186,37 @@ export default function StaffLeaveRequestsPage() {
             </div>
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: '13px', marginBottom: 4 }}>Lý do</label>
+            <label
+              htmlFor="leave-reason"
+              style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '5px' }}
+            >
+              Lý do nghỉ phép *
+            </label>
             <textarea
+              id="leave-reason"
               className="ch-textarea"
-              rows={2}
+              rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Nhập lý do xin nghỉ..."
               required
             />
           </div>
-          <button type="submit" className="ch-btn ch-btn-primary" disabled={submitting}>
-            {submitting ? 'Đang gửi...' : 'Gửi yêu cầu nghỉ phép'}
-          </button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
+            <button
+              type="button"
+              className="ch-btn ch-btn-secondary"
+              onClick={() => setModalOpen(false)}
+              disabled={submitting}
+            >
+              Hủy bỏ
+            </button>
+            <button type="submit" className="ch-btn ch-btn-primary" disabled={submitting}>
+              {submitting ? 'Đang gửi...' : 'Gửi yêu cầu'}
+            </button>
+          </div>
         </form>
-      </section>
-
-      {loading ? (
-        <div className="ch-staff-loading">Đang tải danh sách yêu cầu...</div>
-      ) : requests.length === 0 ? (
-        <div className="ch-card">
-          <p className="ch-muted" style={{ margin: 0 }}>
-            Bạn chưa có yêu cầu nghỉ phép nào.
-          </p>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {requests.map((req) => (
-            <div key={req.id} className="ch-card">
-              <div
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-              >
-                <strong>
-                  {new Date(req.startAt).toLocaleDateString('vi-VN')} →{' '}
-                  {new Date(req.endAt).toLocaleDateString('vi-VN')}
-                </strong>
-                <StatusBadge status={req.status} />
-              </div>
-              <p className="ch-muted" style={{ margin: '6px 0 0' }}>
-                Lý do: {req.reason}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
+      </ChModal>
     </StaffShell>
   );
 }

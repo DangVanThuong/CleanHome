@@ -1,39 +1,40 @@
 import React from 'react';
 
 export const CLEANHOME_TOKENS = {
-  // Primary & Brand (đồng bộ 1:1 với tokens.css trong CLEANHOME_UI_IMPLEMENTATION_GUIDE)
-  ink: '#16263e',
-  blue: '#2563eb',
-  blueHover: '#1d4ed8',
-  deepBlue: '#1e3a8a',
-  softBlue: '#eaf1ff',
-  tintBg: '#eaf1ff',
-  tintBorder: '#bfdbfe',
+  // Premium Home Service & Modern Commerce (Ivory / Forest / Sage / Warm White / Charcoal)
+  ink: '#242A27',
+  blue: '#183F35',
+  blueHover: '#112E26',
+  deepBlue: '#0F2620',
+  softBlue: '#DCE8DC',
+  tintBg: '#DCE8DC',
+  tintBorder: '#BDD3BE',
 
-  // Navy Surfaces
-  navy: '#0f1f3d',
-  navyLine: '#2a3b5e',
-  navyMuted: '#c7d4ec',
+  // Dark Forest Surfaces
+  navy: '#183F35',
+  navyLine: '#28564A',
+  navyMuted: '#C8DDD3',
 
   // Backgrounds & Borders
-  bgMain: '#f4f6fa',
-  bgSecondary: '#eaf1ff',
-  surface: '#ffffff',
-  surfaceAlt: '#f4f6fa',
-  surfaceSubtle: '#f4f6fa',
-  line: '#dbe2ee',
-  lineStrong: '#bfdbfe',
+  bgMain: '#F8F8F3',
+  bgSecondary: '#EEF3EC',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F8F8F3',
+  surfaceSubtle: '#F8F8F3',
+  line: '#DFDDD4',
+  lineStrong: '#C8C5B9',
 
   // Typography
-  body: '#334155',
-  muted: '#4b5b73',
-  mutedLight: '#64748b',
+  body: '#39433E',
+  muted: '#58655F',
+  mutedLight: '#6E7B74',
 
   // Semantic
-  success: '#0f766e',
-  warning: '#b45309',
-  danger: '#b91c1c',
-  info: '#1e40af',
+  success: '#183F35',
+  warning: '#9A5B13',
+  danger: '#B42318',
+  info: '#1D4ED8',
+  accent: '#C95B3C',
 } as const;
 
 export interface BrandMarkProps {
@@ -777,3 +778,4 @@ export * from './components/ChStatusBadge.js';
 export * from './components/ChToggle.js';
 export * from './components/ChTooltip.js';
 export * from './components/primitives.js';
+export * from './components/ChOverlay.js';

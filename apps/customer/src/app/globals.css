@@ -1481,7 +1481,7 @@ body {
 
 /* Home Hero (Bright Light UI) */
 .ch-hero {
-  background: linear-gradient(180deg, #ffffff 0%, #f5f9fd 100%);
+  background: var(--ch-surface-alt, #f8f8f3);
   color: var(--ch-text);
   border-bottom: 1px solid var(--ch-border);
   padding: 52px 0 48px;
@@ -2437,8 +2437,7 @@ button,
 
 .ch-v2-hero {
   background:
-    radial-gradient(circle at 88% 18%, rgba(37, 99, 235, 0.11), transparent 44%),
-    linear-gradient(180deg, var(--ch-tint-bg) 0%, var(--ch-surface) 78%);
+    var(--ch-surface-alt, #f8f8f3);
   border-bottom: 1px solid var(--ch-line);
   padding: 42px 0 36px;
 }
@@ -2863,7 +2862,7 @@ button,
 }
 
 .ch-v2-promise-band {
-  background: linear-gradient(135deg, var(--ch-navy) 0%, var(--ch-blue-text) 100%);
+  background: var(--ch-surface-alt, #f8f8f3);
   color: #ffffff;
   padding: 56px 0;
 }
@@ -2982,3 +2981,85 @@ button,
   line-height: 1.6;
   color: var(--ch-navy-muted);
 }
+
+/* === CleanHome 2.0 Master Redesign — Ivory / Forest / Sage / Charcoal (Zero Gradients) === */
+:root {
+  --ch-ivory: #f8f8f3;
+  --ch-forest: #183f35;
+  --ch-forest-hover: #112e26;
+  --ch-sage: #dce8dc;
+  --ch-charcoal: #242a27;
+  --ch-accent: #c95b3c;
+  --ch-bg: #f8f8f3;
+  --ch-surface: #ffffff;
+  --ch-surface-alt: #f8f8f3;
+  --ch-text: #242a27;
+  --ch-ink: #242a27;
+  --ch-muted: #58655f;
+  --ch-line: #dfddd4;
+  --ch-border: #dfddd4;
+  --ch-blue: #183f35;
+  --ch-blue-hover: #112e26;
+  --ch-tint-bg: #dce8dc;
+  --ch-tint-border: #bdd3be;
+}
+html, body {
+  background-color: #f8f8f3 !important;
+  color: #242a27;
+  overflow-x: hidden;
+}
+.ch-card {
+  background: #ffffff;
+  border: 1.5px solid #dfddd4;
+  border-radius: 12px;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.ch-card:hover {
+  border-color: #bdd3be;
+  box-shadow: 0 8px 22px rgba(24, 63, 53, 0.06);
+}
+.ch-btn {
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease;
+}
+.ch-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.ch-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.ch-btn-primary {
+  background: #183f35 !important;
+  border-color: #183f35 !important;
+  color: #ffffff !important;
+}
+.ch-btn-primary:hover:not(:disabled) {
+  background: #112e26 !important;
+  border-color: #112e26 !important;
+}
+.ch-btn-secondary {
+  background: #ffffff;
+  border: 1.5px solid #c8c5b9;
+  color: #242a27;
+}
+.ch-btn-secondary:hover:not(:disabled) {
+  background: #dce8dc;
+  border-color: #183f35;
+  color: #183f35;
+}
+.ch-input:focus, .ch-select:focus, .ch-textarea:focus {
+  outline: none;
+  border-color: #183f35 !important;
+  box-shadow: 0 0 0 3px rgba(24, 63, 53, 0.18) !important;
+}
+
+/* Customer Portal: Editorial Home & Lifestyle + Modern E-commerce */
+.ch-header {
+  background: #ffffff !important;
+  border-bottom: 1.5px solid #dfddd4 !important;
+}
+.ch-footer {
+  background: #183f35 !important;
+  color: #dce8dc !important;
+  border-top: 3px solid #c95b3c !important;
+}
+.ch-footer a { color: #f8f8f3 !important; }
